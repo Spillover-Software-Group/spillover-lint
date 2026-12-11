@@ -1,13 +1,14 @@
 // A sleep in a test: a `new Promise` whose executor calls `setTimeout` (however it is awaited, and
 // in a helper too), `await setTimeout(...)` from `node:timers/promises`, and an awaited call to a
-// function named `sleep`, `wait` or `delay` as a statement of its own. Left alone: a timer the
-// executor also clears (a deadline on an event, not a sleep: `no-raised-timeout` territory), and
-// a `setTimeout` the test hands to the code or fakes.
+// function named `sleep`, `wait` or `delay` as a statement of its own. Left alone: a promise whose
+// timer has no delay or a delay of `0` (a turn of the event loop, which waits for no time), a timer
+// the executor also clears (a deadline on an event, not a sleep: `no-raised-timeout` territory),
+// and a `setTimeout` the test hands to the code or fakes.
 language js
 
 or {
   `new Promise($executor)` where {
-    $executor <: contains `setTimeout($...)`,
+    $executor <: contains `setTimeout($_, $ms, $...)` where { $ms <: not `0` },
     $executor <: not contains `clearTimeout($...)`
   },
   `await setTimeout($...)`,

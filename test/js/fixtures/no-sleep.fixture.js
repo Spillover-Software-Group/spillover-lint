@@ -8,7 +8,9 @@ it("sleeps", async () => {
   // biome-ignore lint/plugin/no-sleep: fixture, a promise around a timer
   await new Promise((resolve) => setTimeout(resolve, 50));
   // biome-ignore lint/plugin/no-sleep: fixture, a flush through act
-  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  // biome-ignore lint/plugin/no-sleep: fixture, a timer that passes the value it resolves with
+  await new Promise((resolve) => setTimeout(resolve, 50, "done"));
   // biome-ignore lint/plugin/no-sleep: fixture, a block body
   await new Promise((resolve) => {
     setTimeout(resolve, 10);
@@ -47,4 +49,8 @@ it("waits for what happens", async () => {
   });
   // A flush that schedules no timer.
   await new Promise((resolve) => setImmediate(resolve));
+  // A turn of the event loop, which waits for no time.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 });
