@@ -4,17 +4,24 @@ Lint rules shared by the Spillover apps: RuboCop cops (a gem) and Biome rules (a
 
 ## Biome rules (the npm package `@spillover/lint`)
 
-Four rules for test code, written as Biome plugins (GritQL), in `biome/`:
+Four rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
+the team testing rule it enforces, by its number, and the fix.
 
-| Rule | Flags |
-|---|---|
-| `no-raised-timeout` | a raised limit: a test's or a hook's timeout, a poll's, Testing Library's `waitFor`, `waitForElementToBeRemoved` and `find*By*` waits, and `testTimeout`, `hookTimeout` or `asyncUtilTimeout` anywhere |
-| `node/no-raised-timeout` | the same, for a package without Testing Library: test, hook and poll limits only |
-| `no-self-advancing-clock` | a fake clock that follows the real one (`shouldAdvanceTime`) |
-| `focus-in-wait-for` | a focus assertion made at once, and a negated focus check anywhere |
-| `no-mock-delay` | a `delay` in a test, other than `null`, `Number.POSITIVE_INFINITY`, and `0` in `defaultOptions` |
+| Rule | Testing rule | Flags |
+|---|---|---|
+| `no-raised-timeout` | 14 | a raised limit: a test's or a hook's timeout, a poll's, Testing Library's `waitFor`, `waitForElementToBeRemoved` and `find*By*` waits, and `testTimeout`, `hookTimeout` or `asyncUtilTimeout` anywhere |
+| `node/no-raised-timeout` | 14 | the same, for a package without Testing Library: test, hook and poll limits only |
+| `no-self-advancing-clock` | 16 | a fake clock that follows the real one (`shouldAdvanceTime`) |
+| `focus-in-wait-for` | 17 | a focus assertion made at once, and a negated focus check anywhere |
+| `no-mock-delay` | 17 | a `delay` in a test, other than `null`, `Number.POSITIVE_INFINITY`, and `0` in `defaultOptions` |
 
-The messages name no repo's helper: each repo's `AGENTS.md` names its own.
+The messages name no repo's helper: each repo's `AGENTS.md` names its own. The testing rules are
+the team's numbered list, which every repo's `AGENTS.md` carries.
+
+Two of the team's checks are Biome's own rules and need no plugin. Turn them on in the override
+that covers your tests: `suspicious/noFocusedTests` (`.only`, which runs one test and drops the
+rest without a failure) and `suspicious/noSkippedTests` (`.skip`; rule 19: a test that could not
+run fails the run).
 
 ### Using them
 
@@ -73,9 +80,9 @@ it("holds the lines that must sit in a test", () => {
 });
 ```
 
-The canary passes Biome's own test rules (`noMisplacedAssertion`, `noExportsInTest`) and
-`noUndeclaredVariables`: it imports what it uses, so it works in a package that declares no test
-globals. When you drop a line, drop the imports only it used.
+The canary passes Biome's recommended rules, its own test rules (`noMisplacedAssertion`,
+`noExportsInTest`) and `noUndeclaredVariables`: it imports what it uses, so it works in a package
+that declares no test globals. When you drop a line, drop the imports only it used.
 
 The full cases for each rule live here, in `test/js/fixtures/`, and `npm test` asserts each rule
 flags exactly the lines its fixture marks.

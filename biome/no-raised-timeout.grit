@@ -94,5 +94,5 @@ or {
     $waitOptions <: contains timeout_option()
   }
 } as $timeout where {
-  register_diagnostic(span=$timeout, message="A longer wait hides a race. Wait for what the page shows, fake the clock for a timer, and show an absence only once what does happen has shown.", severity="error")
+  register_diagnostic(span=$timeout, message="Testing rule 14: a longer wait hides a race. Wait for what the page shows, fake the clock for a timer, and show an absence only once what does happen has shown.", severity="error")
 }

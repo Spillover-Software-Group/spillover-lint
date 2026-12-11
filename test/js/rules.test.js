@@ -15,7 +15,7 @@ const rules = fs
 
 const rulePath = (rule) => path.join(ROOT, "biome", `${rule}.grit`);
 
-test("the package ships the four shared rules, one in two forms", () => {
+test("the package ships four rules, one in two forms", () => {
   assert.deepEqual(rules, [
     "focus-in-wait-for",
     "no-mock-delay",
@@ -24,6 +24,18 @@ test("the package ships the four shared rules, one in two forms", () => {
     "node/no-raised-timeout",
   ]);
 });
+
+for (const rule of rules) {
+  test(`biome/${rule}.grit names the testing rule it enforces in every message`, () => {
+    const messages = [
+      ...fs.readFileSync(rulePath(rule), "utf8").matchAll(/message="(.*?)"/g),
+    ].map((match) => match[1]);
+
+    assert.ok(messages.length > 0);
+    for (const message of messages)
+      assert.match(message, /^Testing rule \d+: /);
+  });
+}
 
 for (const rule of rules) {
   test(`biome/${rule}.grit flags exactly the lines its fixture marks`, (t) => {

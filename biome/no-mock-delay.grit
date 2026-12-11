@@ -13,5 +13,5 @@ or {
   },
   JsShorthandPropertyObjectMember(name=`delay`)
 } as $delay where {
-  register_diagnostic(span=$delay, message="A delay in a test is a sleep. Hold the mocked answer open and release it when the test is ready; the repo's AGENTS.md names the helper. A null delay, meaning no pause, is allowed.", severity="error")
+  register_diagnostic(span=$delay, message="Testing rule 17: a delay in a test is a sleep. Hold the mocked answer open and release it when the test is ready; the repo's AGENTS.md names the helper. A null delay, meaning no pause, is allowed.", severity="error")
 }

@@ -73,5 +73,5 @@ or {
     }
   }
 } as $timeout where {
-  register_diagnostic(span=$timeout, message="A longer limit hides a race or a slow chain. Await what the code returns, fake the clock for a timer, and make only what the test reads.", severity="error")
+  register_diagnostic(span=$timeout, message="Testing rule 14: a longer limit hides a race or a slow chain. Await what the code returns, fake the clock for a timer, and make only what the test reads.", severity="error")
 }
