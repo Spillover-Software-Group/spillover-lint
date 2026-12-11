@@ -1,0 +1,16 @@
+// An assertion on a class name: `toHaveClass`, negated or not, and `classList.contains` or
+// `className` read inside `expect(...)`. A class is styling; the test asserts the state it stands
+// for.
+language js
+
+or {
+  `$_.toHaveClass($...)`,
+  `expect($subject)` where {
+    $subject <: contains or {
+      `$_.classList.contains($...)`,
+      `$_.className`
+    }
+  }
+} as $assertion where {
+  register_diagnostic(span=$assertion, message="Testing rule 6: a class name is styling, not behaviour. Assert the state the class stands for: the accessible state (toBeChecked, toBeDisabled, aria-selected, aria-expanded), the text, or what is shown or hidden.", severity="error")
+}
