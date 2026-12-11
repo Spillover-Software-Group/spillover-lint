@@ -1,0 +1,98 @@
+// A limit raised in a test: a number after a test's or a hook's function, a number or a
+// `timeout` in the options of a test, a `vi.waitFor` or `vi.waitUntil`, Testing Library's
+// `waitFor`, `waitForElementToBeRemoved` or a `find*By*` query, and `testTimeout`, `hookTimeout`
+// or `asyncUtilTimeout` anywhere. A `timeout` passed to the code under test is its own option, not
+// a wait, and is left alone. node/no-raised-timeout.grit is the same rule without the Testing
+// Library parts, for a package that has none.
+language js
+
+pattern timeout_option() {
+  or {
+    `timeout: $_`,
+    JsShorthandPropertyObjectMember(name=`timeout`)
+  }
+}
+
+or {
+  `testTimeout: $value`,
+  JsShorthandPropertyObjectMember(name=`testTimeout`),
+  `hookTimeout: $value`,
+  JsShorthandPropertyObjectMember(name=`hookTimeout`),
+  `asyncUtilTimeout: $value`,
+  JsShorthandPropertyObjectMember(name=`asyncUtilTimeout`),
+  `$test($name, $first, $second)` where {
+    $test <: or {
+      `it`,
+      `test`,
+      `describe`,
+      `it.$_`,
+      `test.$_`,
+      `describe.$_`,
+      `it.$_($...)`,
+      `test.$_($...)`,
+      `describe.$_($...)`,
+      `it.$_.$_`,
+      `test.$_.$_`,
+      `describe.$_.$_`,
+      `it.$_.$_($...)`,
+      `test.$_.$_($...)`,
+      `describe.$_.$_($...)`
+    },
+    or {
+      and {
+        $first <: not JsObjectExpression(),
+        $second <: not or {
+          JsArrowFunctionExpression(),
+          JsFunctionExpression(),
+          JsObjectExpression()
+        }
+      },
+      $first <: JsObjectExpression() as $options where {
+        $options <: contains timeout_option()
+      },
+      $second <: JsObjectExpression() as $options where {
+        $options <: contains timeout_option()
+      }
+    }
+  },
+  `$hook($body, $limit)` where {
+    $hook <: or {
+      `beforeEach`,
+      `afterEach`,
+      `beforeAll`,
+      `afterAll`
+    },
+    $limit <: not JsObjectExpression()
+  },
+  `$wait($check, $limit)` where {
+    $wait <: or {
+      `waitFor`,
+      `vi.waitFor`,
+      `vi.waitUntil`,
+      `waitForElementToBeRemoved`
+    },
+    or {
+      and {
+        $wait <: or {
+          `vi.waitFor`,
+          `vi.waitUntil`
+        },
+        $limit <: not JsObjectExpression()
+      },
+      $limit <: contains timeout_option()
+    }
+  },
+  `$find($query, $options, $waitOptions)` where {
+    $find <: or {
+      r"find(?:All)?By[A-Za-z]+",
+      `$_.$method` where { $method <: r"find(?:All)?By[A-Za-z]+" }
+    },
+    $waitOptions <: contains timeout_option()
+  },
+  `$find($container, $query, $options, $waitOptions)` where {
+    $find <: r"find(?:All)?By[A-Za-z]+",
+    $waitOptions <: contains timeout_option()
+  }
+} as $timeout where {
+  register_diagnostic(span=$timeout, message="A longer wait hides a race. Wait for what the page shows, fake the clock for a timer, and show an absence only once what does happen has shown.", severity="error")
+}

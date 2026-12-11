@@ -1,0 +1,24 @@
+{
+  "name": "@spillover/lint",
+  "version": "0.1.0",
+  "description": "Biome rules shared by the Spillover apps, and the tool that baselines them.",
+  "type": "module",
+  "bin": {
+    "biome-baseline": "bin/biome-baseline.js"
+  },
+  "files": [
+    "biome/",
+    "bin/biome-baseline.js"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "biome check --error-on-warnings .",
+    "fix": "biome check --write .",
+    "test": "node --test test/js/*.test.js"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.10"
+  }
+}

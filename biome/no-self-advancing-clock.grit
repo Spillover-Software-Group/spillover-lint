@@ -1,0 +1,9 @@
+// A fake clock told to follow the real one (`shouldAdvanceTime`), written out or as shorthand.
+language js
+
+or {
+  `shouldAdvanceTime: $value`,
+  JsShorthandPropertyObjectMember(name=`shouldAdvanceTime`)
+} as $clock where {
+  register_diagnostic(span=$clock, message="A fake clock that follows the real one fires the code's timers at moments the test does not choose. Freeze it with vi.useFakeTimers() and move it with vi.advanceTimersByTime(); to fake the date alone, pass toFake: [\"Date\"].", severity="error")
+}

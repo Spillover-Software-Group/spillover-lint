@@ -1,0 +1,18 @@
+// A focus assertion made at once: focus moves in an effect that can land after the step the test
+// awaited, so a positive check waits for it. A negated check passes on its first look, before
+// focus has moved anywhere, inside a wait or not, so it is flagged everywhere: assert where focus
+// went instead.
+language js
+
+or {
+  `expect($element).toHaveFocus()` as $assertion where {
+    $assertion <: not within or {
+      `waitFor($...)`,
+      `vi.waitFor($...)`
+    } ,
+    register_diagnostic(span=$assertion, message="Focus moves in an effect that can land after the step this test awaited. Assert it inside waitFor.", severity="error")
+  },
+  `expect($element).not.toHaveFocus()` as $negated where {
+    register_diagnostic(span=$negated, message="A check that something lacks focus passes before focus has moved at all, even inside waitFor. Assert, inside waitFor, the element that holds the focus.", severity="error")
+  }
+}
