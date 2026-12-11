@@ -4,8 +4,8 @@ require "open3"
 require "tmpdir"
 
 # Runs the real `rubocop` command over a small app that loads the gem with `plugins:`, so the
-# wiring and the default Include patterns are tested the way an app meets them. The app lives in
-# a temporary folder because RuboCop also matches Include patterns against the absolute path.
+# wiring and the default Include patterns are tested the way an app meets them. The app sits in a
+# folder named `test`, as a checkout can, to show the patterns match paths inside the app only.
 class PluginTest < Minitest::Test
   FILES = {
     ".rubocop.yml" => "plugins:\n  - spillover-lint\nAllCops:\n  NewCops: disable\n  TargetRubyVersion: 3.4\n",
@@ -31,12 +31,13 @@ class PluginTest < Minitest::Test
   private
 
   def offences_by_file
-    Dir.mktmpdir do |dir|
+    Dir.mktmpdir do |tmp|
+      app = File.join(tmp, "test", "app")
       FILES.each do |path, source|
-        FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
-        File.write(File.join(dir, path), source)
+        FileUtils.mkdir_p(File.dirname(File.join(app, path)))
+        File.write(File.join(app, path), source)
       end
-      report = JSON.parse(run_rubocop(dir))
+      report = JSON.parse(run_rubocop(app))
       report["files"].reject { |file| file["offenses"].empty? }
                      .to_h { |file| [file["path"], file["offenses"].map { |offense| offense["cop_name"] }] }
     end
