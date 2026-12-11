@@ -53,7 +53,7 @@ export function raisedLimits(config) {
   // biome-ignore lint/plugin/no-raised-timeout: fixture, a test's options spread
   it("a test's options spread", { ...longer }, checks);
   // biome-ignore lint/plugin/no-raised-timeout: fixture, a test's options the file does not declare
-  it("a test's options from elsewhere", config, checks);
+  it("a test's options from elsewhere", config, () => {});
   // biome-ignore lint/plugin/no-raised-timeout: fixture, a hook around each test
   aroundEach(checks, 15000);
   // biome-ignore lint/plugin/no-raised-timeout: fixture, a hook around the file
