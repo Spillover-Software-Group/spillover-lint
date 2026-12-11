@@ -9,8 +9,8 @@ the team testing rule it enforces, by its number, and the fix.
 
 | Rule | Testing rule | Flags |
 |---|---|---|
-| `no-raised-timeout` | 14 | a raised limit: a test's or a hook's timeout, a poll's, Testing Library's `waitFor`, `waitForElementToBeRemoved` and `find*By*` waits, and `testTimeout`, `hookTimeout` or `asyncUtilTimeout` anywhere |
-| `node/no-raised-timeout` | 14 | the same, for a package without Testing Library: test, hook and poll limits only |
+| `no-raised-timeout` | 14 | a raised limit: a test's or a hook's timeout (`aroundEach`, `aroundAll`, `onTestFinished` and `onTestFailed` included), a poll's (`vi.waitFor`, `vi.waitUntil`, `expect.poll`), Testing Library's `waitFor`, `waitForElementToBeRemoved` and `find*By*` waits, `vi.setConfig` given options it cannot read, and `testTimeout`, `hookTimeout` or `asyncUtilTimeout` anywhere. Options passed by a name the file declares as an object are read, and pass unless they hold a `timeout`; any other name, and a spread, is flagged |
+| `node/no-raised-timeout` | 14 | the same, for a package without Testing Library: test, hook, poll and config limits only |
 | `no-self-advancing-clock` | 16 | a fake clock that follows the real one (`shouldAdvanceTime`) |
 | `focus-in-wait-for` | 17 | a focus assertion made at once, and a negated focus check anywhere |
 | `no-mock-delay` | 17 | a `delay` in a test, other than `null`, `Number.POSITIVE_INFINITY`, and `0` in `defaultOptions` |

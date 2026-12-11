@@ -9,13 +9,21 @@ import {
   waitForElementToBeRemoved,
   within,
 } from "@testing-library/react";
+import { aroundAll, aroundEach, onTestFailed, onTestFinished } from "vitest";
 
 const LONG = 3000;
+
+// Options by name: read where the file declares them as an object, and a limit only where they hold
+// a `timeout`.
+const longer = { timeout: 15000 };
+const retried = { retry: 1 };
+const polled = { interval: 5 };
+const quiet = { fakeTimers: { toFake: ["Date"] } };
 
 // The tests below are registered only if a function runs, and nothing runs them.
 const checks = () => {};
 
-export function raisedLimits() {
+export function raisedLimits(config) {
   // biome-ignore lint/plugin/no-raised-timeout: fixture, a test's limit
   it("a test's limit", checks, 15000);
   // biome-ignore lint/plugin/no-raised-timeout: fixture, a test's limit by name
@@ -36,6 +44,34 @@ export function raisedLimits() {
   test("a test's options after its function", checks, { timeout: LONG });
   // biome-ignore lint/plugin/no-raised-timeout: fixture, a group's options
   describe("a group's options", { timeout: 15000 }, () => {});
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a test's options by name
+  it("a test's options by name", longer, checks);
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a test's options by name after its function
+  test("a test's options by name after its function", checks, longer);
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a group's options by name
+  describe("a group's options by name", longer, () => {});
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a test's options spread
+  it("a test's options spread", { ...longer }, checks);
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a test's options the file does not declare
+  it("a test's options from elsewhere", config, checks);
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a hook around each test
+  aroundEach(checks, 15000);
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a hook around the file
+  aroundAll(checks, 15000);
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a hook as a test ends
+  onTestFinished(checks, 15000);
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a hook as a test fails
+  onTestFailed(checks, 15000);
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a poll's options by a name it declares
+  vi.waitFor(checks, longer);
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, every limit, the config by a name it does not declare
+  vi.setConfig(config);
+  it("polls", async () => {
+    // biome-ignore lint/plugin/no-raised-timeout: fixture, Vitest's poll
+    await expect.poll(() => 3, { timeout: 15000 }).toBe(3);
+    // biome-ignore lint/plugin/no-raised-timeout: fixture, Vitest's poll, its options by name
+    await expect.poll(() => 3, longer).toBe(3);
+  });
   // biome-ignore lint/plugin/no-raised-timeout: fixture, a hook's limit
   beforeEach(checks, 15000);
   // biome-ignore lint/plugin/no-raised-timeout: fixture, a hook's limit by name
@@ -50,10 +86,16 @@ export function raisedLimits() {
   vi.waitUntil(checks, { timeout: LONG });
   // biome-ignore lint/plugin/no-raised-timeout: fixture, Testing Library's wait
   waitFor(checks, { timeout: 3000 });
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, Testing Library's wait, its options by name
+  waitFor(checks, longer);
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, Testing Library's wait, its options spread
+  waitFor(checks, { ...longer, interval: 5 });
   // biome-ignore lint/plugin/no-raised-timeout: fixture, Testing Library's wait for a removal
   waitForElementToBeRemoved(checks, { timeout: LONG });
   // biome-ignore lint/plugin/no-raised-timeout: fixture, a query's wait
   screen.findByText("text", {}, { timeout: 3000 });
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a query's wait, its options by name
+  screen.findByText("text", {}, longer);
   // biome-ignore lint/plugin/no-raised-timeout: fixture, a query's wait inside an element
   within(document.body).findAllByRole("button", {}, { timeout: 3000 });
   // biome-ignore lint/plugin/no-raised-timeout: fixture, a query's wait, the query taken from render()
@@ -86,7 +128,20 @@ export function defaultLimits() {
   beforeEach(checks);
   vi.waitFor(checks, { interval: 5 });
   waitFor(checks);
+  waitFor(checks, { interval: 5 });
+  waitFor(checks, polled);
   screen.findByText("text");
+  screen.findByText("text", {}, polled);
+  it("a test with options by name", retried, checks);
+  test("a test with options by name after its function", checks, retried);
+  onTestFinished(checks);
+  vi.setConfig({ fakeTimers: { toFake: ["Date"] } });
+  vi.setConfig(quiet);
+  vi.waitFor(checks, polled);
+  it("polls on the default limit", async () => {
+    await expect.poll(() => 3, { interval: 5 }).toBe(3);
+    await expect.poll(() => 3, polled).toBe(3);
+  });
   schedule(checks, { timeout: 1234 });
   it("a test that passes a timeout on", () => {
     const passed = vi.fn();
@@ -97,3 +152,24 @@ export function defaultLimits() {
 
 // A timer the code under test sets is not a wait in the test.
 export const later = (run) => setTimeout(run, 0);
+
+// One test's options and another's limit under the same name: the rule reads the name as neither,
+// so both are flagged, as a number would be.
+export function sameNameTwice() {
+  const opts = { retry: 1 };
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a name another test gives a number
+  it("a test with options a sibling names", opts, checks);
+}
+
+export function sameNameTwiceAsANumber() {
+  const opts = 15000;
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a limit by a name another test gives options
+  it("a test's limit by a name a sibling gives options", checks, opts);
+}
+
+export function sameNameByLet() {
+  let opts = 15000;
+  opts += 1;
+  // biome-ignore lint/plugin/no-raised-timeout: fixture, a limit by let, a name a sibling gives options
+  it("a test's limit by let, a name a sibling gives options", checks, opts);
+}
