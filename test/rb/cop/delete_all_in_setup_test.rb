@@ -14,7 +14,16 @@ class DeleteAllInSetupTest < CopTest
   def test_flags_destroy_all_in_a_setup_method
     assert_equal [2], offense_lines(<<~RUBY)
       def setup
-        Order.where(open: true).destroy_all
+        ::Order.destroy_all
+      end
+    RUBY
+  end
+
+  def test_flags_all_and_unscoped_on_a_constant
+    assert_equal [2, 3], offense_lines(<<~RUBY)
+      setup do
+        Order.all.delete_all
+        Shop::Order.unscoped.destroy_all
       end
     RUBY
   end
@@ -36,9 +45,20 @@ class DeleteAllInSetupTest < CopTest
   def test_flags_a_call_nested_inside_setup
     assert_equal [3], offense_lines(<<~RUBY)
       setup do
-        [Order, Item].each do |model|
-          model.delete_all
+        if reset_orders?
+          Order.delete_all
         end
+      end
+    RUBY
+  end
+
+  def test_allows_a_scoped_delete_in_setup
+    assert_clean <<~RUBY
+      setup do
+        account.devices.destroy_all
+        Order.where(open: true).delete_all
+        model.delete_all
+        delete_all
       end
     RUBY
   end

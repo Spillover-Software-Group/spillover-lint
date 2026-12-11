@@ -14,7 +14,7 @@ folder that holds `.rubocop.yml`.
 | `Spillover/AssertNothingRaised` | `assert_nothing_raised` |
 | `Spillover/AssertResponseAlone` | a test whose only assertion is `assert_response :success` (or `:ok`, `200`); assertions are counted as `Minitest/NoAssertions` counts them, and a mock `expects` or `expect` counts as one |
 | `Spillover/CredentialsStub` | `stubs`, `expects` or `stub` on `Rails.application` for `:credentials` or `:secrets`, or on anything read through them |
-| `Spillover/DeleteAllInSetup` | `destroy_all` or `delete_all` inside `setup do`, `def setup`, `def before_setup`, `before do` or `before_all do` |
+| `Spillover/DeleteAllInSetup` | `destroy_all` or `delete_all` on a constant, or on its `.all` or `.unscoped`, inside `setup do`, `def setup`, `def before_setup`, `before do` or `before_all do`; a scoped delete such as `account.devices.destroy_all` is left alone |
 | `Spillover/EnvWrite` | `ENV[...] =`, `||=` and the other assignment operators, `ENV.store`, `update`, `merge!`, `replace`, `delete` and `clear`; a write at a file's top level (outside any class, method or block) is left alone, because it runs once when the file loads |
 | `Spillover/LoggerExpectation` | `expects` on a logger: `Rails.logger`, `logger`, or any variable or method whose name ends in `logger` |
 | `Spillover/MigrationTimestamp` | a migration stamp ending in `000000` or `120000`, or one that is not a real UTC time; a migration copied from an engine (`<stamp>_<name>.<engine>.rb`) is left alone |

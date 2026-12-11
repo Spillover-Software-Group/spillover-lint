@@ -1,8 +1,10 @@
 module RuboCop
   module Cop
     module Spillover
-      # Flags `destroy_all` and `delete_all` inside a setup hook: `setup do`, `def setup`,
-      # `def before_setup`, `before do` and `before_all do`. A helper the hook calls is not followed.
+      # Flags emptying a whole table inside a setup hook: `destroy_all` or `delete_all` on a constant,
+      # or on a constant's `.all` or `.unscoped`, in `setup do`, `def setup`, `def before_setup`,
+      # `before do` or `before_all do`. A scoped delete (`account.devices.destroy_all`,
+      # `Order.where(...).delete_all`) is left alone. A helper the hook calls is not followed.
       #
       # @example
       #   # bad
@@ -22,7 +24,11 @@ module RuboCop
         RESTRICT_ON_SEND = %i[destroy_all delete_all].freeze
         HOOKS = %i[def block numblock itblock].freeze
 
+        def_node_matcher :whole_table?, "{const (send const {:all :unscoped})}"
+
         def on_send(node)
+          return unless whole_table?(node.receiver)
+
           add_offense(node) if node.each_ancestor(*HOOKS).any? { |ancestor| setup_hook?(ancestor) }
         end
         alias on_csend on_send
