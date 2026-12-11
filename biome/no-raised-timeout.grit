@@ -134,7 +134,7 @@ or {
       `onTestFinished`,
       `onTestFailed`
     },
-    $limit <: not options()
+    $limit <: not JsObjectExpression()
   },
   `$wait($check, $limit)` where {
     $wait <: or {
