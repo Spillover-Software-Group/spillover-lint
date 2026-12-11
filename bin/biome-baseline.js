@@ -27,6 +27,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const USAGE = "usage: biome-baseline <package-dir> [--check]";
+// Found at any indent: Biome indents with tabs unless a config says otherwise.
 const MARKER =
   "// Everything below is the baseline for a rule turned on after the code was written";
 const PROBE = ".biome-baseline-probe.json";
@@ -70,19 +71,13 @@ function scanJsonc(text) {
 
 const parseJsonc = (text) => JSON.parse(scanJsonc(text).json);
 
-// Where the generated block starts: the start of the marker's line, whatever its indent. -1: none.
-function markerAt(text) {
-  const i = text.indexOf(MARKER);
-  return i === -1 ? -1 : text.lastIndexOf("\n", i) + 1;
-}
-
 // A file path as a Biome glob that matches only that file, and back.
 const toGlob = (file) => file.replace(/[\\*?[\]{}]/g, "\\$&");
 const fromGlob = (glob) => glob.replace(/\\(.)/g, "$1");
 
 // Config with the generated entries removed and the `overrides` array left open to append.
 function openArray(text) {
-  const i = markerAt(text);
+  const i = text.indexOf(MARKER);
   if (i !== -1) return text.slice(0, i).trimEnd().replace(/,$/, "");
   let body = text.trimEnd();
   if (!body.endsWith("}"))
@@ -106,7 +101,7 @@ function closeArray(openText) {
 function committedBlock(text) {
   const rules = new Map();
   const plugins = new Map();
-  const i = markerAt(text);
+  const i = text.indexOf(MARKER);
   if (i === -1) return { rules, plugins };
   let body = text.slice(i).trim();
   if (!body.endsWith("}"))
