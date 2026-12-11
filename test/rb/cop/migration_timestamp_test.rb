@@ -41,6 +41,10 @@ class MigrationTimestampTest < CopTest
     assert_empty migration("20261211093015_add_slug.rb")
   end
 
+  def test_allows_a_migration_copied_from_an_engine
+    assert_empty migration("20210219132060_add_source_to_stock_movements.spree.rb")
+  end
+
   def test_ignores_files_outside_migration_folders
     assert_empty offenses(SOURCE, file: "lib/20261211120000_add_slug.rb")
   end

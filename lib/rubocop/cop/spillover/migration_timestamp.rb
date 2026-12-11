@@ -3,7 +3,9 @@ module RuboCop
     module Spillover
       # Flags a migration whose version stamp was written by hand: one ending in `000000` or
       # `120000`, or one that is not a real UTC time (`YYYYMMDDHHMMSS`). Two hand-written stamps
-      # collide and break migrations for everyone.
+      # collide and break migrations for everyone. A migration copied from an engine
+      # (`<stamp>_<name>.<engine>.rb`) is left alone: Rails' copier counts its stamps up one by
+      # one, past 59 seconds.
       #
       # @example
       #   # bad
@@ -18,10 +20,12 @@ module RuboCop
         MSG = "Migration stamp `%<stamp>s` was written by hand or is not a real UTC time: " \
               "generate it (`rails generate migration`, or `date -u +%%Y%%m%%d%%H%%M%%S`)."
         ROUND = %w[000000 120000].freeze
+        ENGINE_COPY = /\A\d+_\w+\.\w+\.rb\z/
 
         def on_new_investigation
-          stamp = File.basename(processed_source.file_path)[/\A(\d+)_/, 1]
-          return if stamp.nil? || generated?(stamp)
+          name = File.basename(processed_source.file_path)
+          stamp = name[/\A(\d+)_/, 1]
+          return if stamp.nil? || name.match?(ENGINE_COPY) || generated?(stamp)
 
           add_offense(source_range(processed_source.buffer, 1, 0), message: format(MSG, stamp: stamp))
         end
