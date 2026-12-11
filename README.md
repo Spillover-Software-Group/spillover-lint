@@ -4,7 +4,7 @@ Lint rules shared by the Spillover apps: RuboCop cops (a gem) and Biome rules (a
 
 ## Biome rules (the npm package `@spillover/lint`)
 
-Nine rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
+Ten rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
 the team testing rule it enforces, by its number, and the fix.
 
 | Rule | Testing rule | Flags |
@@ -19,6 +19,7 @@ the team testing rule it enforces, by its number, and the fix.
 | `no-get-by-to-be-defined` | 5 | `toBeDefined()` on a `getBy*`, `getAllBy*`, `queryBy*` or `queryAllBy*` query, bare or on any object; an awaited `findBy*` passes |
 | `no-query-selector` | 6 | `querySelector` or `querySelectorAll` on `container`, `baseElement` (bare or read off a render's result), `document` or `document.body` |
 | `no-class-assertion` | 6 | `toHaveClass`, and `classList.contains` or `className` read inside `expect(...)` |
+| `no-sleep` | 7 | a `new Promise` whose executor calls `setTimeout` and never clears it, `await setTimeout(...)` from `node:timers/promises`, and `await sleep(...)`, `await wait(...)` or `await delay(...)` as a statement of its own |
 
 The messages name no repo's helper: each repo's `AGENTS.md` names its own. The testing rules are
 the team's numbered list, which every repo's `AGENTS.md` carries.
@@ -82,7 +83,7 @@ vi.fn(() => ({ delay: 1 }));
 // biome-ignore lint/plugin/no-sibling-mock: canary
 vi.mock("./canary.js");
 
-it("holds the lines that must sit in a test", () => {
+it("holds the lines that must sit in a test", async () => {
   // biome-ignore lint/plugin/focus-in-wait-for: canary
   expect(document.body).toHaveFocus();
   // biome-ignore lint/plugin/no-not-to-throw: canary
@@ -93,6 +94,8 @@ it("holds the lines that must sit in a test", () => {
   document.querySelector("main");
   // biome-ignore lint/plugin/no-class-assertion: canary
   expect(document.body).toHaveClass("canary");
+  // biome-ignore lint/plugin/no-sleep: canary
+  await new Promise((resolve) => setTimeout(resolve, 1));
 });
 ```
 
