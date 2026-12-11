@@ -27,10 +27,12 @@ class MigrationTimestampTest < CopTest
     assert_equal 1, migration("001_add_slug.rb").size
   end
 
-  def test_message_names_the_stamp_and_how_to_generate_one
-    message = migration("20261211120000_add_slug.rb").first.message
-    assert_match "`20261211120000`", message
-    assert_match "date -u +%Y%m%d%H%M%S", message
+  def test_message_names_the_stamp
+    assert_match "`20261211120000`", migration("20261211120000_add_slug.rb").first.message
+  end
+
+  def test_message_says_how_to_generate_a_stamp
+    assert_match "date -u +%Y%m%d%H%M%S", migration("20261211120000_add_slug.rb").first.message
   end
 
   def test_flags_a_migration_in_a_second_database_folder

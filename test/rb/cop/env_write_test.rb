@@ -57,12 +57,11 @@ class EnvWriteTest < CopTest
     assert_clean 'ENV["RAILS_ENV"] ||= "test"'
   end
 
-  def test_allows_reads_and_stubbed_reads
-    assert_clean <<~RUBY
-      test "reads" do
-        ENV.fetch("A", nil)
-        ENV.stubs(:fetch).with("FEATURE").returns("on")
-      end
-    RUBY
+  def test_allows_reads
+    assert_clean 'test("reads") { ENV.fetch("A", nil) }'
+  end
+
+  def test_allows_a_stubbed_read
+    assert_clean 'test("stubs") { ENV.stubs(:fetch).with("FEATURE").returns("on") }'
   end
 end

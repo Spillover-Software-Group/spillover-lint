@@ -11,11 +11,12 @@ class PrivateAccessTest < CopTest
     assert_equal [1], offense_lines('importer.send("parse_row", row)')
   end
 
-  def test_flags_dunder_send_and_safe_navigation
-    assert_equal [1, 2], offense_lines(<<~RUBY)
-      importer.__send__(:parse_row, row)
-      importer&.send(:parse_row, row)
-    RUBY
+  def test_flags_dunder_send
+    assert_equal [1], offense_lines("importer.__send__(:parse_row, row)")
+  end
+
+  def test_flags_send_through_safe_navigation
+    assert_equal [1], offense_lines("importer&.send(:parse_row, row)")
   end
 
   def test_flags_instance_variable_access

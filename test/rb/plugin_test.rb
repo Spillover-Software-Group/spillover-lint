@@ -15,7 +15,7 @@ class PluginTest < Minitest::Test
     "db/migrate/20261211120000_add_slug.rb" => "class AddSlug; end\n"
   }.freeze
 
-  def test_cops_load_through_plugins_and_run_only_where_configured
+  def test_each_cop_runs_only_on_the_files_its_patterns_name
     expected = {
       "db/migrate/20261211120000_add_slug.rb" => ["Spillover/MigrationTimestamp"],
       "test/jobs/poll_job_test.rb" => ["Spillover/Sleep"]
