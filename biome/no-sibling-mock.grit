@@ -1,0 +1,18 @@
+// `vi.mock` or `vi.doMock` of the repo's own code: a relative path, or one through an alias the
+// consumers declare (`@/`, `@t/`, `@tests/`, `src/`, `/src/`, and Node's `#` subpath imports), as a
+// string or as `import(...)`. A bare package name is a boundary and is left alone.
+language js
+
+pattern own_path() { r"[\"'`](?:\./|\.\./|@/|@t/|@tests/|src/|/src/|#)[\s\S]*" }
+
+`$mock($path, $...)` as $call where {
+  $mock <: or {
+    `vi.mock`,
+    `vi.doMock`
+  },
+  $path <: or {
+    own_path(),
+    `import($module)` where { $module <: own_path() }
+  },
+  register_diagnostic(span=$call, message="Testing rule 1: mock only at boundaries. This replaces the repo's own module, so the test passes against a stand-in. Render or call the real module and mock the boundary it reaches (the request, the clock, a third-party SDK).", severity="error")
+}

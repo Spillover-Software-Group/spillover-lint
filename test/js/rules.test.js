@@ -15,12 +15,13 @@ const rules = fs
 
 const rulePath = (rule) => path.join(ROOT, "biome", `${rule}.grit`);
 
-test("the package ships four rules, one in two forms", () => {
+test("the package ships five rules, one in two forms", () => {
   assert.deepEqual(rules, [
     "focus-in-wait-for",
     "no-mock-delay",
     "no-raised-timeout",
     "no-self-advancing-clock",
+    "no-sibling-mock",
     "node/no-raised-timeout",
   ]);
 });
