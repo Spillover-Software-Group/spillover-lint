@@ -1,0 +1,17 @@
+// A `delay` in a test: a mocked answer or a typed key that waits on the wall clock. Allowed: `null`
+// (no pause), `Number.POSITIVE_INFINITY` (an answer that never comes schedules no timer), and `0`
+// inside `defaultOptions` (what turns a mock link's own random default delay off).
+language js
+
+or {
+  `delay: $value` as $member where {
+    $value <: not or {
+      `null`,
+      `Number.POSITIVE_INFINITY`
+    },
+    not and { $value <: `0`, $member <: within `defaultOptions: $_` }
+  },
+  JsShorthandPropertyObjectMember(name=`delay`)
+} as $delay where {
+  register_diagnostic(span=$delay, message="A delay in a test is a sleep. Hold the mocked answer open and release it when the test is ready; the repo's AGENTS.md names the helper. A null delay, meaning no pause, is allowed.", severity="error")
+}

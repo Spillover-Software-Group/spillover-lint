@@ -1,0 +1,77 @@
+// The Node form of ../no-raised-timeout.grit, for a package with no Testing Library: the same test,
+// hook and poll limits, without `waitFor`, `waitForElementToBeRemoved`, `find*By*` and
+// `asyncUtilTimeout`. A limit raised in a test: a number after a test's or a hook's function, a
+// number or a `timeout` in the options of a test, a `vi.waitFor` or a `vi.waitUntil`, and
+// `testTimeout` or `hookTimeout` anywhere. A `timeout` passed to the code under test is its own
+// option, not a wait, and is left alone.
+language js
+
+pattern timeout_option() {
+  or {
+    `timeout: $_`,
+    JsShorthandPropertyObjectMember(name=`timeout`)
+  }
+}
+
+or {
+  `testTimeout: $value`,
+  JsShorthandPropertyObjectMember(name=`testTimeout`),
+  `hookTimeout: $value`,
+  JsShorthandPropertyObjectMember(name=`hookTimeout`),
+  `$test($name, $first, $second)` where {
+    $test <: or {
+      `it`,
+      `test`,
+      `describe`,
+      `it.$_`,
+      `test.$_`,
+      `describe.$_`,
+      `it.$_($...)`,
+      `test.$_($...)`,
+      `describe.$_($...)`,
+      `it.$_.$_`,
+      `test.$_.$_`,
+      `describe.$_.$_`,
+      `it.$_.$_($...)`,
+      `test.$_.$_($...)`,
+      `describe.$_.$_($...)`
+    },
+    or {
+      and {
+        $first <: not JsObjectExpression(),
+        $second <: not or {
+          JsArrowFunctionExpression(),
+          JsFunctionExpression(),
+          JsObjectExpression()
+        }
+      },
+      $first <: JsObjectExpression() as $options where {
+        $options <: contains timeout_option()
+      },
+      $second <: JsObjectExpression() as $options where {
+        $options <: contains timeout_option()
+      }
+    }
+  },
+  `$hook($body, $limit)` where {
+    $hook <: or {
+      `beforeEach`,
+      `afterEach`,
+      `beforeAll`,
+      `afterAll`
+    },
+    $limit <: not JsObjectExpression()
+  },
+  `$wait($check, $limit)` where {
+    $wait <: or {
+      `vi.waitFor`,
+      `vi.waitUntil`
+    },
+    or {
+      $limit <: not JsObjectExpression(),
+      $limit <: contains timeout_option()
+    }
+  }
+} as $timeout where {
+  register_diagnostic(span=$timeout, message="A longer limit hides a race or a slow chain. Await what the code returns, fake the clock for a timer, and make only what the test reads.", severity="error")
+}
