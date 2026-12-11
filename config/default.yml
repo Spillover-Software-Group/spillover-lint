@@ -1,0 +1,11 @@
+# Every cop runs on test code only, except Spillover/MigrationTimestamp, which runs on migrations.
+# An app switches a cop off, or lists files that already break it, in its own .rubocop.yml or
+# .rubocop_todo.yml.
+
+Spillover/Sleep:
+  Description: Do not call a real `sleep` in a test.
+  Enabled: true
+  VersionAdded: "0.1"
+  Include: &tests
+    - "**/test/**/*.rb"
+    - "**/spec/**/*.rb"
