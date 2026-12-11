@@ -4,7 +4,7 @@ Lint rules shared by the Spillover apps: RuboCop cops (a gem) and Biome rules (a
 
 ## Biome rules (the npm package `@spillover/lint`)
 
-Ten rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
+Eleven rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
 the team testing rule it enforces, by its number, and the fix.
 
 | Rule | Testing rule | Flags |
@@ -20,6 +20,7 @@ the team testing rule it enforces, by its number, and the fix.
 | `no-query-selector` | 6 | `querySelector` or `querySelectorAll` on `container`, `baseElement` (bare or read off a render's result), `document` or `document.body` |
 | `no-class-assertion` | 6 | `toHaveClass`, and `classList.contains` or `className` read inside `expect(...)` |
 | `no-sleep` | 7 | a `new Promise` whose executor calls `setTimeout` and never clears it, `await setTimeout(...)` from `node:timers/promises`, and `await sleep(...)`, `await wait(...)` or `await delay(...)` as a statement of its own |
+| `no-console-silence-outside-test` | 10 | `vi.spyOn(console, ...)` given an implementation or a return value in a hook, a `describe` body or at a file's top level; inside an `it`, a `test` or a helper function it passes |
 
 The messages name no repo's helper: each repo's `AGENTS.md` names its own. The testing rules are
 the team's numbered list, which every repo's `AGENTS.md` carries.
@@ -72,7 +73,7 @@ the rules you load, and name the file so your test runner never picks it up (her
 // loading, or its override stops covering this folder, the suppression goes unused and
 // `biome check --error-on-warnings` fails.
 import { screen } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 // biome-ignore lint/plugin/no-raised-timeout: canary
 vi.setConfig({ testTimeout: 1 });
@@ -82,6 +83,11 @@ vi.useFakeTimers({ shouldAdvanceTime: true });
 vi.fn(() => ({ delay: 1 }));
 // biome-ignore lint/plugin/no-sibling-mock: canary
 vi.mock("./canary.js");
+
+beforeEach(() => {
+  // biome-ignore lint/plugin/no-console-silence-outside-test: canary
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
 
 it("holds the lines that must sit in a test", async () => {
   // biome-ignore lint/plugin/focus-in-wait-for: canary
