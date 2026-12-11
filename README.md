@@ -4,7 +4,7 @@ Lint rules shared by the Spillover apps: RuboCop cops (a gem) and Biome rules (a
 
 ## Biome rules (the npm package `@spillover/lint`)
 
-Five rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
+Six rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
 the team testing rule it enforces, by its number, and the fix.
 
 | Rule | Testing rule | Flags |
@@ -15,6 +15,7 @@ the team testing rule it enforces, by its number, and the fix.
 | `focus-in-wait-for` | 17 | a focus assertion made at once, and a negated focus check anywhere |
 | `no-mock-delay` | 17 | a `delay` in a test, other than `null`, `Number.POSITIVE_INFINITY`, and `0` in `defaultOptions` |
 | `no-sibling-mock` | 1 | `vi.mock` or `vi.doMock` of the repo's own code: a relative path, or one through `@/`, `@t/`, `@tests/`, `src/`, `/src/` or a `#` subpath import, as a string or as `import(...)`; a package name is a boundary and passes |
+| `no-not-to-throw` | 5 | `not.toThrow()` and `not.toThrowError()`, on a function or through `resolves` |
 
 The messages name no repo's helper: each repo's `AGENTS.md` names its own. The testing rules are
 the team's numbered list, which every repo's `AGENTS.md` carries.
@@ -80,6 +81,8 @@ vi.mock("./canary.js");
 it("holds the lines that must sit in a test", () => {
   // biome-ignore lint/plugin/focus-in-wait-for: canary
   expect(document.body).toHaveFocus();
+  // biome-ignore lint/plugin/no-not-to-throw: canary
+  expect(() => undefined).not.toThrow();
 });
 ```
 
