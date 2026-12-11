@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Regenerate the baseline at the end of a package's biome.jsonc: the files that already broke a
-// rule when it was turned on.
+// Regenerate the baseline at the end of the `overrides` array in a package's biome.jsonc, wherever
+// that array sits: the files that already broke a rule when it was turned on.
 //
 // Usage: biome-baseline <package-dir> [--check]
 //
@@ -39,39 +39,46 @@ const FAILS = new Set(["warning", "error", "fatal"]);
 
 class Failure extends Error {}
 
+// The offset of the next character that is not whitespace or a comment.
+function skipBlank(text, from) {
+  let i = from;
+  for (;;) {
+    if (/\s/.test(text[i] ?? "")) i++;
+    else if (text.startsWith("//", i))
+      i = text.includes("\n", i) ? text.indexOf("\n", i) : text.length;
+    else if (text.startsWith("/*", i)) i = text.indexOf("*/", i) + 2;
+    else return i;
+  }
+}
+
+// The end of the string literal that starts at `start`, past its closing quote.
+function stringEnd(text, start) {
+  let end = start + 1;
+  while (text[end] !== '"') end += text[end] === "\\" ? 2 : 1;
+  return end + 1;
+}
+
 // JSONC: the JSON text with comments and trailing commas removed, and every string literal with its
 // offsets in the original text.
 function scanJsonc(text) {
   const strings = [];
   let json = "";
-  const skipBlank = (from) => {
-    let i = from;
-    for (;;) {
-      if (/\s/.test(text[i] ?? "")) i++;
-      else if (text.startsWith("//", i))
-        i = text.includes("\n", i) ? text.indexOf("\n", i) : text.length;
-      else if (text.startsWith("/*", i)) i = text.indexOf("*/", i) + 2;
-      else return i;
-    }
-  };
   let i = 0;
   while (i < text.length) {
     if (text[i] === '"') {
-      let end = i + 1;
-      while (text[end] !== '"') end += text[end] === "\\" ? 2 : 1;
-      end++;
+      const end = stringEnd(text, i);
       strings.push({ start: i, end, value: JSON.parse(text.slice(i, end)) });
       json += text.slice(i, end);
       i = end;
     } else if (text.startsWith("//", i) || text.startsWith("/*", i)) {
-      i = skipBlank(i);
+      i = skipBlank(text, i);
     } else {
-      if (text[i] !== "," || !"]}".includes(text[skipBlank(i + 1)]))
+      if (text[i] !== "," || !"]}".includes(text[skipBlank(text, i + 1)]))
         json += text[i];
       i++;
     }
   }
-  return { json, strings, skipBlank };
+  return { json, strings };
 }
 
 const parseJsonc = (text) => JSON.parse(scanJsonc(text).json);
@@ -80,41 +87,69 @@ const parseJsonc = (text) => JSON.parse(scanJsonc(text).json);
 const toGlob = (file) => file.replace(/[\\*?[\]{}]/g, "\\$&");
 const fromGlob = (glob) => glob.replace(/\\(.)/g, "$1");
 
-// Config with the generated entries removed and the `overrides` array left open to append.
-function openArray(text) {
-  const i = text.indexOf(MARKER);
-  if (i !== -1) return text.slice(0, i).trimEnd().replace(/,$/, "");
-  let body = text.trimEnd();
-  if (!body.endsWith("}"))
-    throw new Failure("config must end with the closing brace");
-  body = body.slice(0, -1).trimEnd();
-  if (body.endsWith("]")) return body.slice(0, -1).trimEnd().replace(/,$/, ""); // reopen overrides
-  return `${body.replace(/,$/, "")},\n  "overrides": [`; // no overrides key yet
+// The offsets of the top-level `overrides` array's brackets, or null when the config has none.
+function overridesSpan(text) {
+  let depth = 0;
+  let key = null;
+  let start = -1;
+  for (let i = skipBlank(text, 0); i < text.length; i = skipBlank(text, i)) {
+    const c = text[i];
+    if (c === '"') {
+      const end = stringEnd(text, i);
+      if (depth === 1 && text[skipBlank(text, end)] === ":")
+        key = JSON.parse(text.slice(i, end));
+      i = end;
+      continue;
+    }
+    if (c === "[" && depth === 1 && key === "overrides") start = i;
+    if (c === "{" || c === "[") depth++;
+    if (c === "}" || c === "]") depth--;
+    if (c === "]" && depth === 1 && start !== -1) return { start, end: i };
+    i++;
+  }
+  return null;
 }
 
-// The same config, valid again, with no generated entries.
-function closeArray(openText) {
-  const body = openText.trimEnd();
-  if (body.endsWith("[")) {
-    // nothing left in it: drop the key as well
-    return `${body.slice(0, body.lastIndexOf('"overrides"')).trimEnd().replace(/,$/, "")}\n}\n`;
+// The config cut where the generated block goes, at the end of the `overrides` array wherever that
+// array sits: `head` ends with the hand-written entries, `block` holds the generated ones, and
+// `tail` starts at the array's closing bracket.
+function split(text) {
+  const span = overridesSpan(text);
+  if (!span) {
+    const body = text.trimEnd();
+    if (!body.endsWith("}"))
+      throw new Failure("config must end with the closing brace");
+    const head = `${body.slice(0, -1).trimEnd().replace(/,$/, "")},\n  "overrides": [`;
+    return { head, block: "", tail: "]\n}\n" };
   }
-  return `${body}\n  ]\n}\n`;
+  const marker = text.indexOf(MARKER);
+  if (marker !== -1 && (marker < span.start || marker > span.end))
+    throw new Failure(
+      "the baseline marker must sit inside the overrides array",
+    );
+  const cut = marker === -1 ? span.end : marker;
+  return {
+    head: text.slice(0, cut).trimEnd().replace(/,$/, ""),
+    block: marker === -1 ? "" : text.slice(marker, span.end),
+    tail: text.slice(span.end),
+  };
+}
+
+// The config again, with `entries` (rendered text, or none) at the end of the overrides array. An
+// empty array that ends the config goes, key and all.
+function join({ head, tail }, entries) {
+  if (entries)
+    return `${head}${head.endsWith("[") ? "\n" : ",\n"}${entries}\n  ${tail}`;
+  if (head.endsWith("[") && /^\]\s*\}\s*$/.test(tail))
+    return `${head.slice(0, head.lastIndexOf('"overrides"')).trimEnd().replace(/,$/, "")}\n}\n`;
+  return `${head}\n  ${tail}`;
 }
 
 // What the committed block records: per built-in rule its files, per plugin its scope and files.
-function committedBlock(text) {
+function committedBlock(block) {
   const rules = new Map();
   const plugins = new Map();
-  const i = text.indexOf(MARKER);
-  if (i === -1) return { rules, plugins };
-  let body = text.slice(i).trim();
-  if (!body.endsWith("}"))
-    throw new Failure("the generated block must end with the closing brace");
-  body = body.slice(0, -1).trimEnd();
-  if (!body.endsWith("]"))
-    throw new Failure("the generated block must end with the closing bracket");
-  for (const entry of parseJsonc(`[${body}`)) {
+  for (const entry of parseJsonc(`[${block}]`)) {
     if (entry.plugins) {
       const scope = entry.includes.filter((glob) => !glob.startsWith("!"));
       const files = entry.includes.filter((glob) => glob.startsWith("!"));
@@ -154,11 +189,11 @@ function declaredPlugins(config) {
 
 // Take one plugin's declaration out of the hand-written text.
 function undeclare(text, plugin) {
-  const { strings, skipBlank } = scanJsonc(text);
+  const { strings } = scanJsonc(text);
   const [token, ...more] = strings.filter((s) => s.value === plugin);
   if (!token || more.length)
     throw new Failure(`${plugin} must appear exactly once to be baselined`);
-  const after = skipBlank(token.end);
+  const after = skipBlank(text, token.end);
   if (text[after] === ",")
     return text.slice(0, token.start) + text.slice(after + 1);
   const before = text.slice(0, token.start).trimEnd();
@@ -216,7 +251,6 @@ function renderBlock(rules, plugins) {
     "  // files that already broke it, one entry per rule. Never add an entry to make new code",
     "  // pass. When you touch a file listed here, fix the finding and delete its line.",
     entries.join(",\n"),
-    "  ]\n}",
   ].join("\n");
 }
 
@@ -241,9 +275,10 @@ function main(args) {
     return 2;
   }
   const original = fs.readFileSync(config, "utf8");
-  const committed = committedBlock(original);
-  const opened = openArray(original);
-  const handConfig = parseJsonc(closeArray(opened));
+  const { block, ...parts } = split(original);
+  const committed = committedBlock(block);
+  let hand = join(parts, "");
+  const handConfig = parseJsonc(hand);
   const declared = declaredPlugins(handConfig);
   for (const plugin of committed.plugins.keys()) {
     if (declared.has(plugin)) {
@@ -397,7 +432,6 @@ function main(args) {
     return 0;
   }
 
-  let hand = opened;
   for (const [plugin, { scope }] of plugins) {
     if (committed.plugins.has(plugin)) continue;
     if (scope.some((glob) => glob.startsWith("!"))) {
@@ -407,26 +441,13 @@ function main(args) {
     }
     hand = undeclare(hand, plugin);
   }
-  const keys = Object.keys(handConfig);
-  if (keys.includes("overrides") && keys.at(-1) !== "overrides") {
-    throw new Failure(
-      '"overrides" must be the config\'s last key, for the block to go at its end',
-    );
-  }
   for (const rule of [...rules.keys()].sort())
     console.log(`${rule}: ${rules.get(rule).size} files`);
   for (const [plugin, { files }] of plugins)
     console.log(`plugin ${plugin}: ${files.size} files`);
 
-  if (rules.size || plugins.size) {
-    const joiner = hand.trimEnd().endsWith("[") ? "\n" : ",\n";
-    fs.writeFileSync(
-      config,
-      `${hand}${joiner}${renderBlock(rules, plugins)}\n`,
-    );
-  } else {
-    fs.writeFileSync(config, closeArray(hand));
-  }
+  const entries = rules.size || plugins.size ? renderBlock(rules, plugins) : "";
+  fs.writeFileSync(config, join(split(hand), entries));
   spawnSync(bin, ["check", "--write", path.basename(config)], {
     cwd: pkg,
     encoding: "utf8",

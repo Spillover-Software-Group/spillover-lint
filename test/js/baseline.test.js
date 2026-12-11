@@ -8,8 +8,9 @@ const plugin = (call) =>
   `language js\n\n\`${call}\` as $call where {\n  register_diagnostic(span=$call, message="no ${call}", severity="error")\n}\n`;
 
 // A package whose hand-written config, formatted as Biome writes it, turns on one built-in rule (at
-// `level`) and declares two installed plugins for its tests, with `files` on top.
-function baselinePackage(t, files, level = "error") {
+// `level`) and declares two installed plugins for its tests, with `files` on top. `after` is config
+// text that follows the `overrides` array.
+function baselinePackage(t, files, { level = "error", after = "" } = {}) {
   const dir = tempPackage(t, {
     "biome.jsonc": `{
   // Written by hand: the tool keeps this comment.
@@ -23,7 +24,7 @@ function baselinePackage(t, files, level = "error") {
       "includes": ["test/**"],
       "plugins": ["./node_modules/lint/no-foo.grit", "./node_modules/lint/no-bar.grit"]
     }
-  ]
+  ]${after}
 }
 `,
     "node_modules/lint/no-foo.grit": plugin("foo()"),
@@ -218,8 +219,39 @@ test("--check names a hand-declared plugin's files before its first baseline", (
   );
 });
 
+test("the block goes at the end of the overrides array when other keys follow it", (t) => {
+  const dir = baselinePackage(
+    t,
+    { "src/a.js": "debugger;\n", "test/a.test.js": "foo();\n" },
+    { after: ',\n  "vcs": { "enabled": false }' },
+  );
+  assert.equal(tool(dir).status, 0);
+  const text = config(dir);
+
+  assert.deepEqual(
+    {
+      overridesKeys: text.match(/"overrides"/g).length,
+      keys: Object.keys(parsed(dir)),
+      entries: parsed(dir).overrides.length,
+      failures: failures(dir),
+      check: tool(dir, "--check").stdout,
+    },
+    {
+      overridesKeys: 1,
+      keys: ["assist", "linter", "overrides", "vcs"],
+      entries: 3,
+      failures: [],
+      check: "baseline consistent\n",
+    },
+  );
+});
+
 test("a finding that does not fail the check is not baselined", (t) => {
-  const dir = baselinePackage(t, { "src/a.js": "debugger;\n" }, "info");
+  const dir = baselinePackage(
+    t,
+    { "src/a.js": "debugger;\n" },
+    { level: "info" },
+  );
 
   assert.equal(tool(dir, "--check").stdout, "baseline consistent\n");
 });
