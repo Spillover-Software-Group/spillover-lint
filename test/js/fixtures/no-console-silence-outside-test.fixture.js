@@ -28,10 +28,13 @@ describe("a group", () => {
   });
 });
 
-afterEach(() => {
-  // biome-ignore lint/plugin/no-console-silence-outside-test: fixture, in a hook inside a helper
-  installPolicy(() => vi.spyOn(console, "error").mockImplementation(() => {}));
-});
+// A shared policy that installs its hook from a helper: the hook still covers every test.
+function installConsolePolicy() {
+  afterEach(() => {
+    // biome-ignore lint/plugin/no-console-silence-outside-test: fixture, in a hook inside a helper
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+}
 
 // biome-ignore lint/plugin/no-console-silence-outside-test: fixture, kept in a variable at the top level
 const silenced = vi.spyOn(console, "debug").mockImplementation(() => {});
