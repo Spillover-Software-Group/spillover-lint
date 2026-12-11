@@ -1,0 +1,29 @@
+// A `findBy*` or `findAllBy*` query that nothing awaits: called as a statement of its own, or passed
+// straight to `expect(...)` in a statement that is not awaited. The query returns a promise, so the
+// test moves on before it settles and a matcher sees a promise, not an element. An awaited
+// `expect(...).resolves`, a query returned from a function, and one stored in a variable are left
+// alone.
+language js
+
+pattern query_name() {
+  r"(?:find|findAll)By(?:Role|LabelText|PlaceholderText|Text|DisplayValue|AltText|Title|TestId)"
+}
+
+// The query called bare or on an object. Each form carries its own condition: a condition after
+// an `or` is checked only against the first form whose shape matches.
+pattern find_query() {
+  or {
+    `$name($...)` where { $name <: query_name() },
+    `$_.$name($...)` where { $name <: query_name() }
+  }
+}
+
+JsExpressionStatement(expression=$expression) as $statement where {
+  $expression <: or {
+    find_query(),
+    `expect($query)` where { $query <: find_query() },
+    `expect($query).$_($...)` where { $query <: find_query() },
+    `expect($query).$_.$_($...)` where { $query <: find_query() }
+  },
+  register_diagnostic(span=$statement, message="Testing rule 17: a findBy query returns a promise, and nothing awaits this one. Write await screen.findBy...(), or await expect(...).resolves when the matcher takes the promise.", severity="error")
+}

@@ -4,7 +4,7 @@ Lint rules shared by the Spillover apps: RuboCop cops (a gem) and Biome rules (a
 
 ## Biome rules (the npm package `@spillover/lint`)
 
-Twelve rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
+Thirteen rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
 the team testing rule it enforces, by its number, and the fix.
 
 | Rule | Testing rule | Flags |
@@ -22,6 +22,7 @@ the team testing rule it enforces, by its number, and the fix.
 | `no-sleep` | 7 | a `new Promise` whose executor calls `setTimeout` and never clears it, `await setTimeout(...)` from `node:timers/promises`, and `await sleep(...)`, `await wait(...)` or `await delay(...)` as a statement of its own |
 | `no-console-silence-outside-test` | 10 | `vi.spyOn(console, ...)` given an implementation or a return value in a hook, a `describe` body or at a file's top level; inside an `it`, a `test` or a helper function it passes |
 | `no-bare-fake-timers` | 16 | `vi.useFakeTimers()` with no options; any options object passes |
+| `no-unawaited-find` | 17 | a `findBy*` or `findAllBy*` query as a statement of its own, or passed to `expect(...)` in a statement nothing awaits |
 
 The messages name no repo's helper: each repo's `AGENTS.md` names its own. The testing rules are
 the team's numbered list, which every repo's `AGENTS.md` carries.
@@ -105,6 +106,8 @@ it("holds the lines that must sit in a test", async () => {
   expect(document.body).toHaveClass("canary");
   // biome-ignore lint/plugin/no-sleep: canary
   await new Promise((resolve) => setTimeout(resolve, 1));
+  // biome-ignore lint/plugin/no-unawaited-find: canary
+  screen.findByRole("main");
 });
 ```
 
