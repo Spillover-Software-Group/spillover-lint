@@ -9,7 +9,7 @@ the team testing rule it enforces, by its number, and the fix.
 
 | Rule | Testing rule | Flags |
 |---|---|---|
-| `no-raised-timeout` | 14 | a raised limit: a test's or a hook's timeout (`aroundEach`, `aroundAll`, `onTestFinished` and `onTestFailed` included), a poll's (`vi.waitFor`, `vi.waitUntil`, `expect.poll`), Testing Library's `waitFor`, `waitForElementToBeRemoved` and `find*By*` waits, `vi.setConfig` given options it cannot read, and `testTimeout`, `hookTimeout` or `asyncUtilTimeout` anywhere. Options passed by a name the file declares as an object are read, and pass unless they hold a `timeout`; any other name, and a spread, is flagged |
+| `no-raised-timeout` | 14 | a raised limit: a test's or a hook's timeout (`aroundEach`, `aroundAll`, `onTestFinished` and `onTestFailed` included), a poll's (`vi.waitFor`, `vi.waitUntil`, `expect.poll`), Testing Library's `waitFor`, `waitForElementToBeRemoved` and `find*By*` waits, `vi.setConfig` given options it cannot read, and `testTimeout`, `hookTimeout` or `asyncUtilTimeout` anywhere. Options a test or a wait takes by a name the file declares as an object are read, and pass unless they hold a `timeout`; any other name, and a spread, is flagged. A hook takes a limit or nothing, so any name there is flagged |
 | `node/no-raised-timeout` | 14 | the same, for a package without Testing Library: test, hook, poll and config limits only |
 | `no-self-advancing-clock` | 16 | a fake clock that follows the real one (`shouldAdvanceTime`) |
 | `focus-in-wait-for` | 17 | a focus assertion made at once, and a negated focus check anywhere |
@@ -19,7 +19,7 @@ the team testing rule it enforces, by its number, and the fix.
 | `no-get-by-to-be-defined` | 5 | `toBeDefined()` on a `getBy*`, `getAllBy*`, `queryBy*` or `queryAllBy*` query, bare or on any object; an awaited `findBy*` passes |
 | `no-query-selector` | 6 | `querySelector` or `querySelectorAll` on `container`, `baseElement` (bare or read off a render's result), `document` or `document.body` |
 | `no-class-assertion` | 6 | `toHaveClass`, and `classList.contains` or `className` read inside `expect(...)` |
-| `no-sleep` | 7 | a `new Promise` whose executor calls `setTimeout` and never clears it, `await setTimeout(...)` from `node:timers/promises`, and `await sleep(...)`, `await wait(...)` or `await delay(...)` as a statement of its own |
+| `no-sleep` | 7 | a `new Promise` whose executor calls `setTimeout` with a delay other than 0 and never clears it, `await setTimeout(...)` from `node:timers/promises`, and `await sleep(...)`, `await wait(...)` or `await delay(...)` as a statement of its own |
 | `no-console-silence-outside-test` | 10 | `vi.spyOn(console, ...)` given an implementation or a return value in a hook, a `describe` body or at a file's top level; inside an `it`, a `test` or a helper function it passes |
 | `no-bare-fake-timers` | 16 | `vi.useFakeTimers()` with no options; any options object passes |
 | `no-unawaited-find` | 17 | a `findBy*` or `findAllBy*` query as a statement of its own, or passed to `expect(...)` in a statement nothing awaits |
