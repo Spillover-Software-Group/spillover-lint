@@ -45,8 +45,9 @@ knip does not see a dependency named only in `biome.jsonc`: add `@spillover/lint
 
 ### The canary
 
-A plugin fails open: a pattern that stops matching in your Biome, or an override whose `includes`
-misses your tests, reports nothing at all. So each consumer keeps one small file inside
+A plugin fails open: a pattern that stops matching in your Biome reports nothing, one that errors
+while it runs reports only an `info`, and an override whose `includes` misses your tests reports
+nothing. So each consumer keeps one small file inside
 the rules' override with one suppressed line per rule it loads. When a rule stops matching there,
 its suppression goes unused and `biome check --error-on-warnings` fails. Keep only the lines for
 the rules you load, and name the file so your test runner never picks it up (here,

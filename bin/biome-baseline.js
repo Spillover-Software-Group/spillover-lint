@@ -19,6 +19,9 @@
 // it. A plugin is baselined only when it is declared as a plain path, once, in an override whose
 // `includes` has no negated path (or at the top level).
 //
+// Only findings that fail `biome check --error-on-warnings` are baselined. A plugin that cannot load,
+// or that errors while it runs, stops the tool: it never reads as a plugin with no files.
+//
 // Every rule stays on at its configured severity, so new code is gated. An entry is a debt marker:
 // when you touch a listed file, fix the finding and delete its line.
 
@@ -31,6 +34,8 @@ const USAGE = "usage: biome-baseline <package-dir> [--check]";
 const MARKER =
   "// Everything below is the baseline for a rule turned on after the code was written";
 const PROBE = ".biome-baseline-probe.json";
+// What fails `biome check --error-on-warnings`. An `info` passes it, so it is never baselined.
+const FAILS = new Set(["warning", "error", "fatal"]);
 
 class Failure extends Error {}
 
@@ -297,7 +302,18 @@ function main(args) {
           `biome ${command} left ${report.summary.diagnosticsNotPrinted} diagnostics out`,
         );
       }
-      return report.diagnostics;
+      // A plugin that errors while it runs reports an `info` and nothing else. Measured, it would
+      // look like a plugin with no files.
+      const broken = report.diagnostics.find(
+        (diag) => diag.category === "plugin" && !FAILS.has(diag.severity),
+      );
+      if (broken) {
+        throw new Failure(
+          `a plugin reported an ${broken.severity}, not a finding, in ${broken.location?.path}; ` +
+            `fix it before baselining:\n${broken.message}`,
+        );
+      }
+      return report.diagnostics.filter((diag) => FAILS.has(diag.severity));
     } finally {
       fs.rmSync(probe, { force: true });
     }

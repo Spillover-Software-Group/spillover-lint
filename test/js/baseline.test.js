@@ -7,16 +7,16 @@ import { biome, run, TOOL, tempPackage, writeFiles } from "./helpers.js";
 const plugin = (call) =>
   `language js\n\n\`${call}\` as $call where {\n  register_diagnostic(span=$call, message="no ${call}", severity="error")\n}\n`;
 
-// A package whose hand-written config, formatted as Biome writes it, turns on one built-in rule and
-// declares two installed plugins for its tests, with `files` on top.
-function baselinePackage(t, files) {
+// A package whose hand-written config, formatted as Biome writes it, turns on one built-in rule (at
+// `level`) and declares two installed plugins for its tests, with `files` on top.
+function baselinePackage(t, files, level = "error") {
   const dir = tempPackage(t, {
     "biome.jsonc": `{
   // Written by hand: the tool keeps this comment.
   "assist": { "enabled": false },
   "linter": {
     "enabled": true,
-    "rules": { "preset": "none", "suspicious": { "noDebugger": "error" } }
+    "rules": { "preset": "none", "suspicious": { "noDebugger": "${level}" } }
   },
   "overrides": [
     {
@@ -217,3 +217,37 @@ test("--check names a hand-declared plugin's files before its first baseline", (
     "plugin ./node_modules/lint/no-foo.grit\n  add     test/a.test.js  (breaks the rule and is not baselined)\n",
   );
 });
+
+test("a finding that does not fail the check is not baselined", (t) => {
+  const dir = baselinePackage(t, { "src/a.js": "debugger;\n" }, "info");
+
+  assert.equal(tool(dir, "--check").stdout, "baseline consistent\n");
+});
+
+for (const broken of [
+  { name: "a missing plugin file", grit: null },
+  {
+    name: "a plugin that does not compile",
+    grit: 'language js\n\nJsNoSuchNode() as $x where {\n  register_diagnostic(span=$x, message="x")\n}\n',
+  },
+  {
+    name: "a plugin that errors while it runs",
+    grit: 'language js\n\n`foo()` as $x where {\n  $x <: r"[",\n  register_diagnostic(span=$x, message="x")\n}\n',
+  },
+]) {
+  for (const args of [[], ["--check"]]) {
+    test(`${broken.name} stops the tool${args.length ? " in --check" : ""}`, (t) => {
+      const dir = baselinePackage(t, { "test/a.test.js": "foo();\n" });
+      const grit = path.join(dir, "node_modules", "lint", "no-foo.grit");
+      if (broken.grit) fs.writeFileSync(grit, broken.grit);
+      else fs.rmSync(grit);
+      const before = config(dir);
+      const proc = tool(dir, ...args);
+
+      assert.deepEqual(
+        { status: proc.status, stdout: proc.stdout, config: config(dir) },
+        { status: 1, stdout: "", config: before },
+      );
+    });
+  }
+}
