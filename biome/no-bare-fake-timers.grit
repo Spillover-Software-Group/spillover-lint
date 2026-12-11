@@ -1,0 +1,7 @@
+// `vi.useFakeTimers()` with no arguments, which fakes every timer and the date. Any options object
+// passes: the test names what it fakes.
+language js
+
+`vi.useFakeTimers()` as $call where {
+  register_diagnostic(span=$call, message="Testing rule 16: vi.useFakeTimers() with no options fakes every timer, which stalls Testing Library's waits. Name what you fake: { toFake: [\"Date\"], now } to freeze the date, or list the timers the test advances.", severity="error")
+}

@@ -15,9 +15,10 @@ const rules = fs
 
 const rulePath = (rule) => path.join(ROOT, "biome", `${rule}.grit`);
 
-test("the package ships eleven rules, one in two forms", () => {
+test("the package ships twelve rules, one in two forms", () => {
   assert.deepEqual(rules, [
     "focus-in-wait-for",
+    "no-bare-fake-timers",
     "no-class-assertion",
     "no-console-silence-outside-test",
     "no-get-by-to-be-defined",
