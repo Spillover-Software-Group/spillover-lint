@@ -4,7 +4,7 @@ Lint rules shared by the Spillover apps: RuboCop cops (a gem) and Biome rules (a
 
 ## Biome rules (the npm package `@spillover/lint`)
 
-Fourteen rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
+Thirteen rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
 the team testing rule it enforces, by its number, and the fix.
 
 | Rule | Testing rule | Flags |
@@ -14,12 +14,11 @@ the team testing rule it enforces, by its number, and the fix.
 | `no-self-advancing-clock` | 16 | a fake clock that follows the real one (`shouldAdvanceTime`) |
 | `focus-in-wait-for` | 17 | a focus assertion made at once, and a negated focus check anywhere |
 | `no-mock-delay` | 17 | a `delay` in a test, other than `null`, `Number.POSITIVE_INFINITY`, and `0` in `defaultOptions` |
-| `no-sibling-mock` | 1 | `vi.mock` or `vi.doMock` of the repo's own code: a relative path, or one through `@/`, `@t/`, `@tests/`, `src/`, `/src/` or a `#` subpath import, as a string or as `import(...)`; a package name is a boundary and passes |
 | `no-not-to-throw` | 5 | `not.toThrow()` and `not.toThrowError()`, on a function or through `resolves` |
 | `no-get-by-to-be-defined` | 5 | `toBeDefined()` on a `getBy*`, `getAllBy*`, `queryBy*` or `queryAllBy*` query, bare or on any object; an awaited `findBy*` passes |
 | `no-query-selector` | 6 | `querySelector` or `querySelectorAll` on `container`, `baseElement` (bare or read off a render's result), `document` or `document.body` |
 | `no-class-assertion` | 6 | `toHaveClass`, and `classList.contains` or `className` read inside `expect(...)` |
-| `no-sleep` | 7 | a `new Promise` whose executor calls `setTimeout` with a delay other than 0 and never clears it, `await setTimeout(...)` from `node:timers/promises`, and `await sleep(...)`, `await wait(...)` or `await delay(...)` as a statement of its own |
+| `no-sleep` | 7 | a `new Promise` whose executor calls `setTimeout` with a delay other than the literal 0 and never clears it, `await setTimeout(...)` from `node:timers/promises`, and `await sleep(...)`, `await wait(...)` or `await delay(...)` as a statement of its own |
 | `no-console-silence-outside-test` | 10 | `vi.spyOn(console, ...)` given an implementation or a return value in a hook, a `describe` body or at a file's top level; inside an `it`, a `test` or a helper function it passes |
 | `no-bare-fake-timers` | 16 | `vi.useFakeTimers()` with no options; any options object passes |
 | `no-unawaited-find` | 17 | a `findBy*` or `findAllBy*` query as a statement of its own, or passed to `expect(...)` in a statement nothing awaits |
@@ -86,8 +85,6 @@ vi.useFakeTimers({ shouldAdvanceTime: true });
 vi.useFakeTimers();
 // biome-ignore lint/plugin/no-mock-delay: canary
 vi.fn(() => ({ delay: 1 }));
-// biome-ignore lint/plugin/no-sibling-mock: canary
-vi.mock("./canary.js");
 // biome-ignore lint/plugin/no-env-write: canary
 process.env.CANARY = "1";
 
