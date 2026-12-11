@@ -4,6 +4,8 @@
 import { setTimeout as pause } from "node:timers/promises";
 import { act } from "@testing-library/react";
 
+const NO_TIME = 0;
+
 it("sleeps", async () => {
   // biome-ignore lint/plugin/no-sleep: fixture, a promise around a timer
   await new Promise((resolve) => setTimeout(resolve, 50));
@@ -11,6 +13,8 @@ it("sleeps", async () => {
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
   // biome-ignore lint/plugin/no-sleep: fixture, a timer that passes the value it resolves with
   await new Promise((resolve) => setTimeout(resolve, 50, "done"));
+  // biome-ignore lint/plugin/no-sleep: fixture, a delay by name, even one that holds 0
+  await new Promise((resolve) => setTimeout(resolve, NO_TIME));
   // biome-ignore lint/plugin/no-sleep: fixture, a block body
   await new Promise((resolve) => {
     setTimeout(resolve, 10);
@@ -49,7 +53,7 @@ it("waits for what happens", async () => {
   });
   // A flush that schedules no timer.
   await new Promise((resolve) => setImmediate(resolve));
-  // A turn of the event loop, which waits for no time.
+  // A turn of the event loop, which waits for no time: the literal 0, or no delay at all.
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve));
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
