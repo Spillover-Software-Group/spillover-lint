@@ -49,7 +49,9 @@ for (const rule of rules) {
 // The canary a consumer keeps, read from the README so the two never differ.
 const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
 const canary = readme.match(/<!-- canary -->\n```js\n([\s\S]*?)```/)[1];
-const canaryRules = [...canary.matchAll(new RegExp(MARK, "g"))].map((mark) => mark[1]);
+const canaryRules = [...canary.matchAll(new RegExp(MARK, "g"))].map(
+  (mark) => mark[1],
+);
 
 for (const forms of [
   { name: "browser", noRaisedTimeout: "no-raised-timeout" },
@@ -59,17 +61,31 @@ for (const forms of [
     const loaded = canaryRules.map((rule) =>
       rulePath(rule === "no-raised-timeout" ? forms.noRaisedTimeout : rule),
     );
-    const dir = tempPackage(t, { "canary.js": canary, "biome.json": pluginsOnly(loaded) });
+    const dir = tempPackage(t, {
+      "canary.js": canary,
+      "biome.json": pluginsOnly(loaded),
+    });
 
     assert.deepEqual(findings(dir), []);
   });
 }
 
-for (const missing of ["focus-in-wait-for", "no-mock-delay", "no-raised-timeout", "no-self-advancing-clock"]) {
+for (const missing of [
+  "focus-in-wait-for",
+  "no-mock-delay",
+  "no-raised-timeout",
+  "no-self-advancing-clock",
+]) {
   test(`the README's canary fails when ${missing} is not loaded`, (t) => {
     const loaded = canaryRules.filter((rule) => rule !== missing).map(rulePath);
-    const dir = tempPackage(t, { "canary.js": canary, "biome.json": pluginsOnly(loaded) });
-    const markLine = canary.split("\n").findIndex((line) => line.includes(`lint/plugin/${missing}:`)) + 1;
+    const dir = tempPackage(t, {
+      "canary.js": canary,
+      "biome.json": pluginsOnly(loaded),
+    });
+    const markLine =
+      canary
+        .split("\n")
+        .findIndex((line) => line.includes(`lint/plugin/${missing}:`)) + 1;
 
     assert.deepEqual(findings(dir), [
       { path: "canary.js", line: markLine, rule: "suppressions/unused" },

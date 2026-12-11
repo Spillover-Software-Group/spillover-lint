@@ -6,7 +6,14 @@ import { fileURLToPath } from "node:url";
 
 export const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 export const TOOL = path.join(ROOT, "bin", "biome-baseline.js");
-const BIOME = path.join(ROOT, "node_modules", "@biomejs", "biome", "bin", "biome");
+const BIOME = path.join(
+  ROOT,
+  "node_modules",
+  "@biomejs",
+  "biome",
+  "bin",
+  "biome",
+);
 
 export function writeFiles(dir, files) {
   for (const [name, text] of Object.entries(files)) {
@@ -27,10 +34,15 @@ export function tempPackage(t, files) {
 }
 
 export function run(dir, command, ...args) {
-  return spawnSync(command, args, { cwd: dir, encoding: "utf8", maxBuffer: 1 << 30 });
+  return spawnSync(command, args, {
+    cwd: dir,
+    encoding: "utf8",
+    maxBuffer: 1 << 30,
+  });
 }
 
-export const biome = (dir, ...args) => run(dir, path.join(dir, "node_modules", ".bin", "biome"), ...args);
+export const biome = (dir, ...args) =>
+  run(dir, path.join(dir, "node_modules", ".bin", "biome"), ...args);
 
 // Every diagnostic `biome lint` reports, as file, line and rule; a plugin's rule is its file name.
 // A plugin that fails to load prints no report, and that fails the test.
