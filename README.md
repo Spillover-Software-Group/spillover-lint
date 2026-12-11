@@ -116,7 +116,8 @@ it("holds the lines that must sit in a test", async () => {
 
 The canary passes Biome's recommended rules, its own test rules (`noMisplacedAssertion`,
 `noExportsInTest`) and `noUndeclaredVariables`: it imports what it uses, so it works in a package
-that declares no test globals. When you drop a line, drop the imports only it used.
+that declares no test globals. When you drop a line, drop the imports only it used: a package
+without Testing Library drops the two `screen` lines and their import.
 
 The full cases for each rule live here, in `test/js/fixtures/`, and `npm test` asserts each rule
 flags exactly the lines its fixture marks.
