@@ -58,15 +58,24 @@ the rules you load, and name the file so your test runner never picks it up (her
 // One line per shared rule this package loads, each under a suppression. If a rule stops
 // loading, or its override stops covering this folder, the suppression goes unused and
 // `biome check --error-on-warnings` fails.
+import { expect, it, vi } from "vitest";
+
 // biome-ignore lint/plugin/no-raised-timeout: canary
 vi.setConfig({ testTimeout: 1 });
 // biome-ignore lint/plugin/no-self-advancing-clock: canary
 vi.useFakeTimers({ shouldAdvanceTime: true });
-// biome-ignore lint/plugin/focus-in-wait-for: canary
-expect(document.body).toHaveFocus();
 // biome-ignore lint/plugin/no-mock-delay: canary
-export const delayed = { delay: 1 };
+vi.fn(() => ({ delay: 1 }));
+
+it("holds the lines that must sit in a test", () => {
+  // biome-ignore lint/plugin/focus-in-wait-for: canary
+  expect(document.body).toHaveFocus();
+});
 ```
+
+The canary passes Biome's own test rules (`noMisplacedAssertion`, `noExportsInTest`) and
+`noUndeclaredVariables`: it imports what it uses, so it works in a package that declares no test
+globals. When you drop a line, drop the imports only it used.
 
 The full cases for each rule live here, in `test/js/fixtures/`, and `npm test` asserts each rule
 flags exactly the lines its fixture marks.

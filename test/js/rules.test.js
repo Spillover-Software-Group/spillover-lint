@@ -52,34 +52,55 @@ const canary = readme.match(/<!-- canary -->\n```js\n([\s\S]*?)```/)[1];
 const canaryRules = [...canary.matchAll(new RegExp(MARK, "g"))].map(
   (mark) => mark[1],
 );
+// Where a consumer keeps it: under its tests, so the test rules below apply.
+const CANARY = "test/lint/canary.js";
+
+// Biome's own rules for test code, which every consumer runs over the canary with the plugins.
+const testRules = {
+  correctness: { noUndeclaredVariables: "error" },
+  suspicious: { noExportsInTest: "error", noMisplacedAssertion: "error" },
+};
 
 for (const forms of [
   { name: "browser", noRaisedTimeout: "no-raised-timeout" },
   { name: "Node", noRaisedTimeout: "node/no-raised-timeout" },
 ]) {
-  test(`the README's canary is clean under all four rules, ${forms.name} form`, (t) => {
-    const loaded = canaryRules.map((rule) =>
-      rulePath(rule === "no-raised-timeout" ? forms.noRaisedTimeout : rule),
-    );
+  const loaded = canaryRules.map((rule) =>
+    rulePath(rule === "no-raised-timeout" ? forms.noRaisedTimeout : rule),
+  );
+
+  test(`the README's canary is clean under every rule it names, ${forms.name} form`, (t) => {
     const dir = tempPackage(t, {
-      "canary.js": canary,
+      [CANARY]: canary,
       "biome.json": pluginsOnly(loaded),
+    });
+
+    assert.deepEqual(findings(dir), []);
+  });
+
+  test(`the README's canary is clean under Biome's recommended and test rules, ${forms.name} form`, (t) => {
+    const dir = tempPackage(t, {
+      [CANARY]: canary,
+      "biome.json": JSON.stringify({
+        linter: {
+          enabled: true,
+          rules: { preset: "recommended", ...testRules },
+        },
+        formatter: { enabled: false },
+        assist: { enabled: false },
+        plugins: loaded,
+      }),
     });
 
     assert.deepEqual(findings(dir), []);
   });
 }
 
-for (const missing of [
-  "focus-in-wait-for",
-  "no-mock-delay",
-  "no-raised-timeout",
-  "no-self-advancing-clock",
-]) {
+for (const missing of canaryRules) {
   test(`the README's canary fails when ${missing} is not loaded`, (t) => {
     const loaded = canaryRules.filter((rule) => rule !== missing).map(rulePath);
     const dir = tempPackage(t, {
-      "canary.js": canary,
+      [CANARY]: canary,
       "biome.json": pluginsOnly(loaded),
     });
     const markLine =
@@ -88,7 +109,7 @@ for (const missing of [
         .findIndex((line) => line.includes(`lint/plugin/${missing}:`)) + 1;
 
     assert.deepEqual(findings(dir), [
-      { path: "canary.js", line: markLine, rule: "suppressions/unused" },
+      { path: CANARY, line: markLine, rule: "suppressions/unused" },
     ]);
   });
 }
