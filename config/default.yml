@@ -2,10 +2,60 @@
 # An app switches a cop off, or lists files that already break it, in its own .rubocop.yml or
 # .rubocop_todo.yml.
 
-Spillover/Sleep:
-  Description: Do not call a real `sleep` in a test.
+Spillover/AssertNothingRaised:
+  Description: Do not use `assert_nothing_raised`; assert on a result or a change.
   Enabled: true
   VersionAdded: "0.1"
   Include: &tests
     - "**/test/**/*.rb"
     - "**/spec/**/*.rb"
+
+Spillover/AssertResponseAlone:
+  Description: Do not make a successful response a test's only assertion.
+  Enabled: true
+  VersionAdded: "0.1"
+  Include: *tests
+
+Spillover/CredentialsStub:
+  Description: Do not stub the app's credentials or secrets in a test.
+  Enabled: true
+  VersionAdded: "0.1"
+  Include: *tests
+
+Spillover/DeleteAllInSetup:
+  Description: Do not empty tables in a setup hook.
+  Enabled: true
+  VersionAdded: "0.1"
+  Include: *tests
+
+Spillover/EnvWrite:
+  Description: Do not change `ENV` in a test.
+  Enabled: true
+  VersionAdded: "0.1"
+  Include: *tests
+
+Spillover/LoggerExpectation:
+  Description: Do not set mock expectations on a logger.
+  Enabled: true
+  VersionAdded: "0.1"
+  Include: *tests
+
+Spillover/MigrationTimestamp:
+  Description: Generate migration stamps; never write them by hand.
+  Enabled: true
+  VersionAdded: "0.1"
+  Include:
+    - "**/db/migrate/**/*.rb"
+    - "**/db/*_migrate/**/*.rb"
+
+Spillover/PrivateAccess:
+  Description: Test through the public interface, not private methods or instance variables.
+  Enabled: true
+  VersionAdded: "0.1"
+  Include: *tests
+
+Spillover/Sleep:
+  Description: Do not call a real `sleep` in a test.
+  Enabled: true
+  VersionAdded: "0.1"
+  Include: *tests
