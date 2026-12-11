@@ -4,7 +4,7 @@ Lint rules shared by the Spillover apps: RuboCop cops (a gem) and Biome rules (a
 
 ## Biome rules (the npm package `@spillover/lint`)
 
-Seven rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
+Eight rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
 the team testing rule it enforces, by its number, and the fix.
 
 | Rule | Testing rule | Flags |
@@ -17,6 +17,7 @@ the team testing rule it enforces, by its number, and the fix.
 | `no-sibling-mock` | 1 | `vi.mock` or `vi.doMock` of the repo's own code: a relative path, or one through `@/`, `@t/`, `@tests/`, `src/`, `/src/` or a `#` subpath import, as a string or as `import(...)`; a package name is a boundary and passes |
 | `no-not-to-throw` | 5 | `not.toThrow()` and `not.toThrowError()`, on a function or through `resolves` |
 | `no-get-by-to-be-defined` | 5 | `toBeDefined()` on a `getBy*`, `getAllBy*`, `queryBy*` or `queryAllBy*` query, bare or on any object; an awaited `findBy*` passes |
+| `no-query-selector` | 6 | `querySelector` or `querySelectorAll` on `container`, `baseElement` (bare or read off a render's result), `document` or `document.body` |
 
 The messages name no repo's helper: each repo's `AGENTS.md` names its own. The testing rules are
 the team's numbered list, which every repo's `AGENTS.md` carries.
@@ -87,6 +88,8 @@ it("holds the lines that must sit in a test", () => {
   expect(() => undefined).not.toThrow();
   // biome-ignore lint/plugin/no-get-by-to-be-defined: canary
   expect(screen.getByRole("main")).toBeDefined();
+  // biome-ignore lint/plugin/no-query-selector: canary
+  document.querySelector("main");
 });
 ```
 
