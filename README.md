@@ -73,13 +73,21 @@ flags exactly the lines its fixture marks.
 
 ### The baseline tool
 
-`biome-baseline <package-dir> [--check]` writes, at the end of the package's `biome.jsonc`, the
-files that already break each rule, so a rule can be turned on before the old code is fixed. A
-built-in rule's entry switches it off for its files. A plugin cannot be switched off per file, so
-it gets one override listing its files as negated paths, and that override becomes the plugin's
-only declaration (the tool takes it out of the hand-written override). `--check` writes nothing
-and exits non-zero when the committed block and the code disagree, either way. Read the header of
-`bin/biome-baseline.js` for the details.
+`biome-baseline <package-dir> [--check]` writes, at the end of the `overrides` array in the
+package's `biome.jsonc`, the files that already break each rule, so a rule can be turned on before
+the old code is fixed. Only findings that fail `biome check --error-on-warnings` count: an `info`
+is left out. A built-in rule's entry switches it off for its files. A plugin cannot be switched off
+per file, so it gets one override listing its files as negated paths, and that override becomes
+the plugin's only declaration (the tool takes it out of the hand-written override). `--check`
+writes nothing and exits non-zero when the committed block and the code disagree, either way. A
+plugin that cannot load, or that errors while it runs, stops the tool in both modes. Read the
+header of `bin/biome-baseline.js` for the details.
+
+Moving a plugin into its generated entry has a cost: the entry's `includes` start as a copy of the
+hand-written override's, and from then on the copy is the plugin's scope. A later edit to the
+hand-written override's `includes` does not reach the plugin, and `--check` cannot see the
+difference. To change a baselined plugin's scope, edit the globs without `!` in its generated
+entry, then run the tool again: it keeps those globs and rewrites the `!` paths.
 
 ```shell
 npx biome-baseline .          # regenerate

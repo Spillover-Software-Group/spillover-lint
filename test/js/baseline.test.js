@@ -160,6 +160,23 @@ test("a plugin whose files are all fixed stays declared", (t) => {
   assert.deepEqual(failures(dir), ["test/b.test.js plugin"]);
 });
 
+test("a baselined plugin's scope is read from its generated entry", (t) => {
+  const dir = baselined(t, {
+    "test/a.test.js": "foo();\n",
+    "spec/b.js": "foo();\n",
+  });
+  const text = config(dir);
+  const at = text.lastIndexOf('"test/**"');
+  writeFiles(dir, {
+    "biome.jsonc": `${text.slice(0, at)}"test/**", "spec/**"${text.slice(at + '"test/**"'.length)}`,
+  });
+
+  assert.equal(
+    tool(dir, "--check").stdout,
+    "plugin ./node_modules/lint/no-foo.grit\n  add     spec/b.js  (breaks the rule and is not baselined)\n",
+  );
+});
+
 test("a file whose path holds glob characters is excused exactly", (t) => {
   const dir = baselined(t, { "test/[id].test.js": "foo();\n" });
   writeFiles(dir, { "test/i.test.js": "foo();\n" });
