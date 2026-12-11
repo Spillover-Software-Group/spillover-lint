@@ -72,6 +72,8 @@ export function raisedLimits() {
 // it and checks where it goes.
 const schedule = (run, options) => run(options);
 
+export const productLimits = [{ timeout: 300 }, { timeout: LONG }];
+
 export function productOptions(timeout) {
   schedule(checks, { timeout: LONG });
   return { timeout };
