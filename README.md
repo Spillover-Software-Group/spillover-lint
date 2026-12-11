@@ -4,7 +4,7 @@ Lint rules shared by the Spillover apps: RuboCop cops (a gem) and Biome rules (a
 
 ## Biome rules (the npm package `@spillover/lint`)
 
-Thirteen rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
+Fourteen rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
 the team testing rule it enforces, by its number, and the fix.
 
 | Rule | Testing rule | Flags |
@@ -23,6 +23,7 @@ the team testing rule it enforces, by its number, and the fix.
 | `no-console-silence-outside-test` | 10 | `vi.spyOn(console, ...)` given an implementation or a return value in a hook, a `describe` body or at a file's top level; inside an `it`, a `test` or a helper function it passes |
 | `no-bare-fake-timers` | 16 | `vi.useFakeTimers()` with no options; any options object passes |
 | `no-unawaited-find` | 17 | a `findBy*` or `findAllBy*` query as a statement of its own, or passed to `expect(...)` in a statement nothing awaits |
+| `no-env-write` | 18 | a write to `process.env`: any assignment, `delete`, or `Object.assign(process.env, ...)` |
 
 The messages name no repo's helper: each repo's `AGENTS.md` names its own. The testing rules are
 the team's numbered list, which every repo's `AGENTS.md` carries.
@@ -87,6 +88,8 @@ vi.useFakeTimers();
 vi.fn(() => ({ delay: 1 }));
 // biome-ignore lint/plugin/no-sibling-mock: canary
 vi.mock("./canary.js");
+// biome-ignore lint/plugin/no-env-write: canary
+process.env.CANARY = "1";
 
 beforeEach(() => {
   // biome-ignore lint/plugin/no-console-silence-outside-test: canary

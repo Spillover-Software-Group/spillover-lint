@@ -1,0 +1,14 @@
+// A write to `process.env` in a test: an assignment with any operator, to one variable or the whole
+// object, a `delete`, and `Object.assign(process.env, ...)`. Nothing restores it, so it reaches
+// every later test in the same worker.
+language js
+
+or {
+  JsAssignmentExpression(left=$target) where {
+    $target <: r"process\.env(?:[.\[][\s\S]*)?"
+  },
+  `delete $target` where { $target <: r"process\.env[.\[][\s\S]*" },
+  `Object.assign(process.env, $...)`
+} as $write where {
+  register_diagnostic(span=$write, message="Testing rule 18: a process.env write outlives the test and reaches every later test in the worker. Pass the value to the code under test, or stub it with the runner's env stub that restores it (Vitest's vi.stubEnv with unstubEnvs).", severity="error")
+}
