@@ -23,6 +23,10 @@ class PluginTest < Minitest::Test
     assert_equal expected, offences_by_file
   end
 
+  def test_patterns_start_at_the_app_root_when_run_from_a_subfolder
+    assert_equal({ "jobs/poll_job_test.rb" => ["Spillover/Sleep"] }, offences_by_file(from: "test"))
+  end
+
   def test_every_cop_has_default_settings
     registered = RuboCop::Cop::Registry.global.select { |cop| cop.department == :Spillover }.map(&:cop_name)
     assert_equal CopTest::DEFAULTS.keys.sort, registered.sort
@@ -30,14 +34,14 @@ class PluginTest < Minitest::Test
 
   private
 
-  def offences_by_file
+  def offences_by_file(from: ".")
     Dir.mktmpdir do |tmp|
       app = File.join(tmp, "test", "app")
       FILES.each do |path, source|
         FileUtils.mkdir_p(File.dirname(File.join(app, path)))
         File.write(File.join(app, path), source)
       end
-      report = JSON.parse(run_rubocop(app))
+      report = JSON.parse(run_rubocop(File.join(app, from)))
       report["files"].reject { |file| file["offenses"].empty? }
                      .to_h { |file| [file["path"], file["offenses"].map { |offense| offense["cop_name"] }] }
     end

@@ -5,8 +5,9 @@ Lint rules shared by the Spillover apps: RuboCop cops (a gem) and Biome rules (a
 ## Ruby: the RuboCop cops
 
 The gem `spillover-lint` is a RuboCop plugin. Its cops, department `Spillover`, run on test files
-only (`**/test/**/*.rb`, `**/spec/**/*.rb`), except `Spillover/MigrationTimestamp`, which runs on
-migrations (`**/db/migrate/**/*.rb`, `**/db/*_migrate/**/*.rb`).
+only (`test/**/*.rb`, `spec/**/*.rb`), except `Spillover/MigrationTimestamp`, which runs on
+migrations (`db/migrate/**/*.rb`, `db/*_migrate/**/*.rb`). The paths start at the app's root, the
+folder that holds `.rubocop.yml`.
 
 | Cop | Flags |
 |---|---|
