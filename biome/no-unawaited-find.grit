@@ -23,7 +23,8 @@ JsExpressionStatement(expression=$expression) as $statement where {
     find_query(),
     `expect($query)` where { $query <: find_query() },
     `expect($query).$_($...)` where { $query <: find_query() },
-    `expect($query).$_.$_($...)` where { $query <: find_query() }
+    `expect($query).$_.$_($...)` where { $query <: find_query() },
+    `expect($query).$_.$_.$_($...)` where { $query <: find_query() }
   },
   register_diagnostic(span=$statement, message="Testing rule 17: a findBy query returns a promise, and nothing awaits this one. Write await screen.findBy...(), or await expect(...).resolves when the matcher takes the promise.", severity="error")
 }

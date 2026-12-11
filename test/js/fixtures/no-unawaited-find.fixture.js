@@ -15,6 +15,8 @@ it("leaves a find unawaited", () => {
   expect(screen.findByText("Saved")).toBeTruthy();
   // biome-ignore lint/plugin/no-unawaited-find: fixture, through resolves, not awaited
   expect(screen.findByText("Saved")).resolves.toBeVisible();
+  // biome-ignore lint/plugin/no-unawaited-find: fixture, through resolves and not, not awaited
+  expect(screen.findByText("Saved")).resolves.not.toBeNull();
 });
 
 it("awaits every find", async () => {
@@ -22,6 +24,7 @@ it("awaits every find", async () => {
   await screen.findByText("Saved");
   expect(await screen.findByText("Saved")).toBeVisible();
   await expect(screen.findByText("Saved")).resolves.toBeVisible();
+  await expect(screen.findByText("Saved")).resolves.not.toBeNull();
   const saved = screen.findByText("Saved");
   await saved;
   const loaded = () => screen.findByText("Loaded");
