@@ -2,6 +2,7 @@
   "name": "@spillover/lint",
   "version": "0.1.0",
   "description": "Biome rules shared by the Spillover apps, and the tool that baselines them.",
+  "license": "UNLICENSED",
   "type": "module",
   "bin": {
     "biome-baseline": "bin/biome-baseline.js"
