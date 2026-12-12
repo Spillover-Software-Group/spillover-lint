@@ -1,0 +1,63 @@
+// A console method silenced outside a test: `vi.spyOn(console, ...)` given an implementation or a
+// return value in a hook (`beforeEach`, `beforeAll`, `afterEach`, `afterAll`), in a `describe` body
+// or at a file's top level, where it hides output from every test it covers. Allowed inside an
+// `it` or a `test`, where that test asserts the message, and inside a helper (a function
+// declaration, or a function assigned to a variable) that a test calls for the same purpose.
+language js
+
+pattern hook_call() {
+  `$hook($...)` where {
+    $hook <: or {
+      `beforeEach`,
+      `beforeAll`,
+      `afterEach`,
+      `afterAll`
+    }
+  }
+}
+
+pattern test_call() {
+  `$test($...)` where {
+    $test <: or {
+      `it`,
+      `test`,
+      `it.$_`,
+      `test.$_`,
+      `it.$_($...)`,
+      `test.$_($...)`,
+      `it.$_.$_`,
+      `test.$_.$_`,
+      `it.$_.$_($...)`,
+      `test.$_.$_($...)`
+    }
+  }
+}
+
+pattern helper() {
+  or {
+    JsFunctionDeclaration(),
+    JsVariableDeclarator(initializer=JsInitializerClause(expression=or {
+      JsArrowFunctionExpression(),
+      JsFunctionExpression()
+    }))
+  }
+}
+
+`vi.spyOn($console, $method).$silence($...)` as $spy where {
+  $console <: or {
+    `console`,
+    `globalThis.console`,
+    `window.console`
+  },
+  $silence <: or {
+    `mockImplementation`,
+    `mockImplementationOnce`,
+    `mockReturnValue`,
+    `mockReturnValueOnce`
+  },
+  or {
+    $spy <: within hook_call() ,
+    and { $spy <: not within test_call() , $spy <: not within helper() }
+  },
+  register_diagnostic(span=$spy, message="Testing rule 10: silencing the console outside a test hides output from every test it covers. Fix the output at its source; a test that asserts the message silences it inside that test.", severity="error")
+}

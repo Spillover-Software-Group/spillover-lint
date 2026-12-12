@@ -10,9 +10,9 @@ or {
       `waitFor($...)`,
       `vi.waitFor($...)`
     } ,
-    register_diagnostic(span=$assertion, message="Focus moves in an effect that can land after the step this test awaited. Assert it inside waitFor.", severity="error")
+    register_diagnostic(span=$assertion, message="Testing rule 17: focus moves in an effect that can land after the step this test awaited. Assert it inside waitFor.", severity="error")
   },
   `expect($element).not.toHaveFocus()` as $negated where {
-    register_diagnostic(span=$negated, message="A check that something lacks focus passes before focus has moved at all, even inside waitFor. Assert, inside waitFor, the element that holds the focus.", severity="error")
+    register_diagnostic(span=$negated, message="Testing rule 17: a check that something lacks focus passes before focus has moved at all, even inside waitFor. Assert, inside waitFor, the element that holds the focus.", severity="error")
   }
 }

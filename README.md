@@ -4,17 +4,33 @@ Lint rules shared by the Spillover apps: RuboCop cops (a gem) and Biome rules (a
 
 ## Biome rules (the npm package `@spillover/lint`)
 
-Four rules for test code, written as Biome plugins (GritQL), in `biome/`:
+Thirteen rules for test code, written as Biome plugins (GritQL), in `biome/`. Each message names
+the team testing rule it enforces, by its number, and the fix.
 
-| Rule | Flags |
-|---|---|
-| `no-raised-timeout` | a raised limit: a test's or a hook's timeout, a poll's, Testing Library's `waitFor`, `waitForElementToBeRemoved` and `find*By*` waits, and `testTimeout`, `hookTimeout` or `asyncUtilTimeout` anywhere |
-| `node/no-raised-timeout` | the same, for a package without Testing Library: test, hook and poll limits only |
-| `no-self-advancing-clock` | a fake clock that follows the real one (`shouldAdvanceTime`) |
-| `focus-in-wait-for` | a focus assertion made at once, and a negated focus check anywhere |
-| `no-mock-delay` | a `delay` in a test, other than `null`, `Number.POSITIVE_INFINITY`, and `0` in `defaultOptions` |
+| Rule | Testing rule | Flags |
+|---|---|---|
+| `no-raised-timeout` | 14 | a raised limit: a test's or a hook's timeout (`aroundEach`, `aroundAll`, `onTestFinished` and `onTestFailed` included), a poll's (`vi.waitFor`, `vi.waitUntil`, `expect.poll`), Testing Library's `waitFor`, `waitForElementToBeRemoved` and `find*By*` waits, `vi.setConfig` given options it cannot read, and `testTimeout`, `hookTimeout` or `asyncUtilTimeout` anywhere. Options a test or a wait takes by a name the file declares as an object are read, and pass unless they hold a `timeout`; any other name, and a spread, is flagged. A hook takes a limit or nothing, so any name there is flagged |
+| `node/no-raised-timeout` | 14 | the same, for a package without Testing Library: test, hook, poll and config limits only |
+| `no-self-advancing-clock` | 16 | a fake clock that follows the real one (`shouldAdvanceTime`) |
+| `focus-in-wait-for` | 17 | a focus assertion made at once, and a negated focus check anywhere |
+| `no-mock-delay` | 17 | a `delay` in a test, other than `null`, `Number.POSITIVE_INFINITY`, and `0` in `defaultOptions` |
+| `no-not-to-throw` | 5 | `not.toThrow()` and `not.toThrowError()`, on a function or through `resolves` |
+| `no-get-by-to-be-defined` | 5 | `toBeDefined()` on a `getBy*`, `getAllBy*`, `queryBy*` or `queryAllBy*` query, bare or on any object; an awaited `findBy*` passes |
+| `no-query-selector` | 6 | `querySelector` or `querySelectorAll` on `container`, `baseElement` (bare or read off a render's result), `document` or `document.body` |
+| `no-class-assertion` | 6 | `toHaveClass`, and `classList.contains` or `className` read inside `expect(...)` |
+| `no-sleep` | 7 | a `new Promise` whose executor calls `setTimeout` with a delay other than the literal 0 and never clears it, `await setTimeout(...)` from `node:timers/promises`, and `await sleep(...)`, `await wait(...)` or `await delay(...)` as a statement of its own |
+| `no-console-silence-outside-test` | 10 | `vi.spyOn(console, ...)` given an implementation or a return value in a hook, a `describe` body or at a file's top level; inside an `it`, a `test` or a helper function it passes |
+| `no-bare-fake-timers` | 16 | `vi.useFakeTimers()` with no options; any options object passes |
+| `no-unawaited-find` | 17 | a `findBy*` or `findAllBy*` query as a statement of its own, or passed to `expect(...)` in a statement nothing awaits |
+| `no-env-write` | 18 | a write to `process.env`: any assignment, `delete`, or `Object.assign(process.env, ...)` |
 
-The messages name no repo's helper: each repo's `AGENTS.md` names its own.
+The messages name no repo's helper: each repo's `AGENTS.md` names its own. The testing rules are
+the team's numbered list, which every repo's `AGENTS.md` carries.
+
+Two of the team's checks are Biome's own rules and need no plugin. Turn them on in the override
+that covers your tests: `suspicious/noFocusedTests` (`.only`, which runs one test and drops the
+rest without a failure) and `suspicious/noSkippedTests` (`.skip`; rule 19: a test that could not
+run fails the run).
 
 ### Using them
 
@@ -58,15 +74,47 @@ the rules you load, and name the file so your test runner never picks it up (her
 // One line per shared rule this package loads, each under a suppression. If a rule stops
 // loading, or its override stops covering this folder, the suppression goes unused and
 // `biome check --error-on-warnings` fails.
+import { screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+
 // biome-ignore lint/plugin/no-raised-timeout: canary
 vi.setConfig({ testTimeout: 1 });
 // biome-ignore lint/plugin/no-self-advancing-clock: canary
 vi.useFakeTimers({ shouldAdvanceTime: true });
-// biome-ignore lint/plugin/focus-in-wait-for: canary
-expect(document.body).toHaveFocus();
+// biome-ignore lint/plugin/no-bare-fake-timers: canary
+vi.useFakeTimers();
 // biome-ignore lint/plugin/no-mock-delay: canary
-export const delayed = { delay: 1 };
+vi.fn(() => ({ delay: 1 }));
+// biome-ignore lint/plugin/no-env-write: canary
+process.env.CANARY = "1";
+
+beforeEach(() => {
+  // biome-ignore lint/plugin/no-console-silence-outside-test: canary
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+
+it("holds the lines that must sit in a test", async () => {
+  // biome-ignore lint/plugin/focus-in-wait-for: canary
+  expect(document.body).toHaveFocus();
+  // biome-ignore lint/plugin/no-not-to-throw: canary
+  expect(() => undefined).not.toThrow();
+  // biome-ignore lint/plugin/no-get-by-to-be-defined: canary
+  expect(screen.getByRole("main")).toBeDefined();
+  // biome-ignore lint/plugin/no-query-selector: canary
+  document.querySelector("main");
+  // biome-ignore lint/plugin/no-class-assertion: canary
+  expect(document.body).toHaveClass("canary");
+  // biome-ignore lint/plugin/no-sleep: canary
+  await new Promise((resolve) => setTimeout(resolve, 1));
+  // biome-ignore lint/plugin/no-unawaited-find: canary
+  screen.findByRole("main");
+});
 ```
+
+The canary passes Biome's recommended rules, its own test rules (`noMisplacedAssertion`,
+`noExportsInTest`) and `noUndeclaredVariables`: it imports what it uses, so it works in a package
+that declares no test globals. When you drop a line, drop the imports only it used: a package
+without Testing Library drops the two `screen` lines and their import.
 
 The full cases for each rule live here, in `test/js/fixtures/`, and `npm test` asserts each rule
 flags exactly the lines its fixture marks.

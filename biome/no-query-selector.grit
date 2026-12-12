@@ -1,0 +1,20 @@
+// A query by selector in a test: `querySelector` or `querySelectorAll` on the rendered container
+// (`container`, `baseElement`, or either read off a render's result) or on the document. A selector
+// is structure, not what a person sees; a query by role, label or text is.
+language js
+
+`$root.$query($...)` as $call where {
+  $query <: or {
+    `querySelector`,
+    `querySelectorAll`
+  },
+  $root <: or {
+    `container`,
+    `baseElement`,
+    `$_.container`,
+    `$_.baseElement`,
+    `document`,
+    `document.body`
+  },
+  register_diagnostic(span=$call, message="Testing rule 6: a selector tests the markup's structure, not what a person sees. Query by role, label or text (screen.getByRole and its siblings), and assert the state a class or attribute stands for.", severity="error")
+}

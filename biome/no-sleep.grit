@@ -1,0 +1,28 @@
+// A sleep in a test: a `new Promise` whose executor calls `setTimeout` (however it is awaited, and
+// in a helper too), `await setTimeout(...)` from `node:timers/promises`, and an awaited call to a
+// function named `sleep`, `wait` or `delay` as a statement of its own.
+//
+// Left alone: a promise whose timer's delay is the literal `0`, or is left out (one turn of the
+// event loop: the test waits out no time, which is what testing rules 7 and 14 are about); a timer
+// the executor also clears (a deadline on an event, not a sleep: `no-raised-timeout` territory);
+// and a `setTimeout` the test hands to the code or fakes. A delay given by a name is flagged even
+// when the name holds 0: the rule cannot see the value, and a name is how a real pause is written.
+language js
+
+or {
+  `new Promise($executor)` where {
+    $executor <: contains `setTimeout($_, $ms, $...)` where { $ms <: not `0` },
+    $executor <: not contains `clearTimeout($...)`
+  },
+  `await setTimeout($...)`,
+  JsExpressionStatement(expression=$awaited) where {
+    $awaited <: `await $name($...)`,
+    $name <: or {
+      `sleep`,
+      `wait`,
+      `delay`
+    }
+  }
+} as $sleep where {
+  register_diagnostic(span=$sleep, message="Testing rule 7: a sleep waits on the wall clock. Wait for what the page shows (findBy, waitFor), await the promise the code returns, or fake the clock and advance it.", severity="error")
+}

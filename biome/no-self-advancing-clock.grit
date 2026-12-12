@@ -5,5 +5,5 @@ or {
   `shouldAdvanceTime: $value`,
   JsShorthandPropertyObjectMember(name=`shouldAdvanceTime`)
 } as $clock where {
-  register_diagnostic(span=$clock, message="A fake clock that follows the real one fires the code's timers at moments the test does not choose. Freeze it with vi.useFakeTimers() and move it with vi.advanceTimersByTime(); to fake the date alone, pass toFake: [\"Date\"].", severity="error")
+  register_diagnostic(span=$clock, message="Testing rule 16: a fake clock that follows the real one fires the code's timers at moments the test does not choose. Freeze it with vi.useFakeTimers({ toFake: [...] }), naming the timers the test moves, and move it with vi.advanceTimersByTime(); to fake the date alone, pass toFake: [\"Date\"].", severity="error")
 }

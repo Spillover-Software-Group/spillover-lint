@@ -1,0 +1,23 @@
+// `toBeDefined()` on a Testing Library query that returns at once (`getBy*`, `getAllBy*`, `queryBy*`,
+// `queryAllBy*`), called bare or on `screen` or another object. A `getBy*` throws before the
+// assertion runs and a `queryBy*` returns null, which is defined, so the matcher checks nothing.
+// An awaited `findBy*` is a wait and is left alone.
+language js
+
+pattern query_name() {
+  r"(?:get|getAll|query|queryAll)By(?:Role|LabelText|PlaceholderText|Text|DisplayValue|AltText|Title|TestId)"
+}
+
+// The query called bare or on an object. Each form carries its own condition: a condition after
+// an `or` is checked only against the first form whose shape matches.
+pattern immediate_query() {
+  or {
+    `$name($...)` where { $name <: query_name() },
+    `$_.$name($...)` where { $name <: query_name() }
+  }
+}
+
+`expect($query).toBeDefined()` as $assertion where {
+  $query <: immediate_query(),
+  register_diagnostic(span=$assertion, message="Testing rule 5: toBeDefined() on a query checks nothing: getBy throws first and queryBy returns null, which is defined. Assert what the element shows or its state (toBeVisible, toHaveTextContent, toBeChecked), or use queryBy with toBeNull for an absence.", severity="error")
+}

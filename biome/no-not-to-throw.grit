@@ -1,0 +1,11 @@
+// `not.toThrow()` and `not.toThrowError()`, on a function or a promise (`resolves.not.toThrow()`).
+// Code that does nothing passes it too.
+language js
+
+`$_.not.$matcher($...)` as $assertion where {
+  $matcher <: or {
+    `toThrow`,
+    `toThrowError`
+  },
+  register_diagnostic(span=$assertion, message="Testing rule 5: not.toThrow() passes for code that does nothing. Assert what the call does: its return value, what it renders, or the request it sends.", severity="error")
+}

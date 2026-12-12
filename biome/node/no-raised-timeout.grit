@@ -1,15 +1,80 @@
 // The Node form of ../no-raised-timeout.grit, for a package with no Testing Library: the same test,
-// hook and poll limits, without `waitFor`, `waitForElementToBeRemoved`, `find*By*` and
+// hook, poll and config limits, without `waitFor`, `waitForElementToBeRemoved`, `find*By*` and
 // `asyncUtilTimeout`. A limit raised in a test: a number after a test's or a hook's function, a
-// number or a `timeout` in the options of a test, a `vi.waitFor` or a `vi.waitUntil`, and
-// `testTimeout` or `hookTimeout` anywhere. A `timeout` passed to the code under test is its own
-// option, not a wait, and is left alone.
+// number or a `timeout` in the options of a test, a `vi.waitFor`, `vi.waitUntil` or `expect.poll`, a
+// hook's limit (including `aroundEach`, `aroundAll`, `onTestFinished` and `onTestFailed`),
+// `vi.setConfig` given options it cannot read, and `testTimeout` or `hookTimeout` anywhere. A
+// `timeout` passed to the code under test is its own option, not a wait, and is left alone.
+//
+// Options may be a name. A name the file declares as `const name = { ... }`, and gives no other
+// value, is read: it raises a limit only where that object holds a `timeout`. Any other name, and a
+// spread, cannot be read, so where a test, a wait or a config takes options it is flagged as a
+// limit. The declaration is found anywhere in the file, whatever its scope, and a function's
+// parameter of that name is not seen.
+//
+// Not caught: a wait or a test reached under another name (`rtl.waitFor`, an aliased `waitFor` or
+// `expect.poll`, `test.extend` saved as a new test), and a limit built at run time.
 language js
 
 pattern timeout_option() {
   or {
     `timeout: $_`,
-    JsShorthandPropertyObjectMember(name=`timeout`)
+    JsShorthandPropertyObjectMember(name=`timeout`),
+    JsSpread()
+  }
+}
+
+// A name this file declares as an object, holding what `$object` matches, and declares as nothing
+// else: the match ignores scope, so a name one test gives an object and another a number is read as
+// neither.
+pattern named_object($object) {
+  JsIdentifierExpression() as $name where {
+    $name <: within JsModule() as $module ,
+    $module <: contains `const $declared = $value` where {
+      $declared <: $name,
+      $value <: JsObjectExpression(),
+      $value <: $object
+    },
+    not $module <: contains JsVariableDeclarator(id=$other, initializer=$otherValue) where {
+      $other <: $name,
+      $otherValue <: not JsInitializerClause(expression=JsObjectExpression())
+    }
+  }
+}
+
+// Options, written in place or by a name the file declares, with or without a `timeout`. Each form
+// is bound to a name: an `or` of bare node patterns never matches a call's only argument (Biome
+// 2.5's GritQL), and `vi.setConfig` takes one.
+pattern options() {
+  or {
+    JsObjectExpression() as $object,
+    named_object(object=$_)
+  }
+}
+
+// Options, written in place or by a name the file declares, that hold a `timeout`.
+pattern options_with_timeout() {
+  or {
+    JsObjectExpression() as $options where {
+      $options <: contains timeout_option()
+    },
+    named_object(object=contains timeout_option())
+  }
+}
+
+// What a wait or a config takes as its limit: options that hold a `timeout`, or anything the rule
+// cannot read as options (a number, an undeclared name, a call).
+pattern raised_limit() {
+  or {
+    options_with_timeout(),
+    not options()
+  }
+}
+
+pattern function() {
+  or {
+    JsArrowFunctionExpression() as $arrow,
+    JsFunctionExpression() as $function
   }
 }
 
@@ -38,19 +103,21 @@ or {
     },
     or {
       and {
-        $first <: not JsObjectExpression(),
+        $first <: not options(),
         $second <: not or {
-          JsArrowFunctionExpression(),
-          JsFunctionExpression(),
-          JsObjectExpression()
+          function(),
+          options()
         }
       },
-      $first <: JsObjectExpression() as $options where {
-        $options <: contains timeout_option()
+      and {
+        $first <: not or {
+          function(),
+          options()
+        },
+        $second <: function()
       },
-      $second <: JsObjectExpression() as $options where {
-        $options <: contains timeout_option()
-      }
+      $first <: options_with_timeout(),
+      $second <: options_with_timeout()
     }
   },
   `$hook($body, $limit)` where {
@@ -58,20 +125,23 @@ or {
       `beforeEach`,
       `afterEach`,
       `beforeAll`,
-      `afterAll`
+      `afterAll`,
+      `aroundEach`,
+      `aroundAll`,
+      `onTestFinished`,
+      `onTestFailed`
     },
     $limit <: not JsObjectExpression()
   },
   `$wait($check, $limit)` where {
     $wait <: or {
       `vi.waitFor`,
-      `vi.waitUntil`
+      `vi.waitUntil`,
+      `expect.poll`
     },
-    or {
-      $limit <: not JsObjectExpression(),
-      $limit <: contains timeout_option()
-    }
-  }
+    $limit <: raised_limit()
+  },
+  `vi.setConfig($config)` where { $config <: not options() }
 } as $timeout where {
-  register_diagnostic(span=$timeout, message="A longer limit hides a race or a slow chain. Await what the code returns, fake the clock for a timer, and make only what the test reads.", severity="error")
+  register_diagnostic(span=$timeout, message="Testing rule 14: a longer limit hides a race or a slow chain. Await what the code returns, fake the clock for a timer, and make only what the test reads.", severity="error")
 }
